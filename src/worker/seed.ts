@@ -2,7 +2,7 @@ import { hueFor, id } from './db'
 
 const DAY = 86_400_000
 
-const decks: { title: string; description: string; cards: [string, string][] }[] = [
+export const decks: { title: string; description: string; cards: [string, string][] }[] = [
   {
     title: 'Analyse S1 — Suites numériques',
     description: 'Suites, limites, convergence, suites adjacentes et récurrentes (Chapitre 1 du cours).',

@@ -3,6 +3,7 @@ import { Check, RotateCcw, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 
+import { MathText } from '../components/MathText'
 import { StudyFrame } from '../components/Shell'
 import { Summary, shuffle } from '../components/Summary'
 import { Spinner } from '../components/ui'
@@ -97,10 +98,14 @@ export function Flashcards() {
                   <motion.div animate={{ rotateY: flipped ? 180 : 0 }} transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }} className="preserve-3d relative size-full">
                     <Face label="Term" className="bg-surface">
                       {card.hasImage && <img src={`/api/decks/${data.deck.id}/cards/${card.id}/image`} alt="" className="mb-6 max-h-[180px] rounded-[16px] object-cover" />}
-                      <p className="text-balance text-center text-[32px] font-bold tracking-tight sm:text-[40px]">{card.term}</p>
+                      <p className="text-balance text-center text-[32px] font-bold tracking-tight sm:text-[40px]">
+                        <MathText text={card.term} />
+                      </p>
                     </Face>
                     <Face label="Definition" className="bg-fg text-white [transform:rotateY(180deg)]">
-                      <p className="text-balance text-center text-[22px] font-medium leading-snug sm:text-[28px]">{card.definition}</p>
+                      <p className="text-balance text-center text-[22px] font-medium leading-snug sm:text-[28px]">
+                        <MathText text={card.definition} />
+                      </p>
                     </Face>
                   </motion.div>
                 </motion.button>

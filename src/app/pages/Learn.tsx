@@ -3,6 +3,7 @@ import { Check, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 
+import { MathText } from '../components/MathText'
 import { StudyFrame } from '../components/Shell'
 import { Summary, shuffle } from '../components/Summary'
 import { Spinner } from '../components/ui'
@@ -104,7 +105,9 @@ export function Learn() {
                   {index + 1} of {questions.length}
                 </span>
                 {question.card.hasImage && <img src={`/api/decks/${data.deck.id}/cards/${question.card.id}/image`} alt="" className="mt-4 max-h-[140px] rounded-[16px] object-cover" />}
-                <p className="mt-4 text-balance text-center text-[30px] font-bold tracking-tight sm:text-[38px]">{question.card.term}</p>
+                <p className="mt-4 text-balance text-center text-[30px] font-bold tracking-tight sm:text-[38px]">
+                  <MathText text={question.card.term} />
+                </p>
                 <p className="mt-3 text-[14px] text-muted">Choose the definition</p>
               </div>
               <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
@@ -134,7 +137,9 @@ export function Learn() {
                       >
                         {state === 'correct' ? <Check className="size-4" /> : state === 'wrong' ? <X className="size-4" /> : i + 1}
                       </span>
-                      <span className="flex-1">{option}</span>
+                      <span className="flex-1">
+                        <MathText text={option} />
+                      </span>
                     </button>
                   )
                 })}

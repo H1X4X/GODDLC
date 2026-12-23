@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 
+import { MathText } from '../components/MathText'
 import { StudyFrame } from '../components/Shell'
 import { Summary, shuffle } from '../components/Summary'
 import { Spinner } from '../components/ui'
@@ -123,7 +124,7 @@ export function Match() {
                       isMatched && 'pointer-events-none',
                     )}
                   >
-                    {tile.text}
+                    <MathText text={tile.text} />
                   </motion.button>
                 )
               })}

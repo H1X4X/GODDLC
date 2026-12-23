@@ -2,8 +2,9 @@ import { ArrowLeft, Brain, Check, Image as ImageIcon, Layers, MoreHorizontal, Pe
 import { useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
+import { MathText } from '../components/MathText'
 import { ProgressRing } from '../components/DeckCard'
-import { Button, ConfirmDialog, Dialog, Field, Input, LinkText, Menu, Spinner, Textarea, useFieldId, useToast } from '../components/ui'
+import { Button, ConfirmDialog, Dialog, Field, Input, Menu, Spinner, Textarea, useFieldId, useToast } from '../components/ui'
 import { api, uploadCardImage, useApiMutation, useDeck, useMe } from '../lib/api'
 import { cx } from '../lib/cx'
 import { relativeTime } from '../lib/format'
@@ -146,12 +147,14 @@ export function Deck() {
             <div className="flex items-start gap-4">
               <span className="w-6 shrink-0 pt-0.5 text-[12px] tabular-nums text-faint">{cards.indexOf(card) + 1}</span>
               <div className="min-w-0">
-                <p className="text-[15px] font-medium leading-snug">{card.term}</p>
+                <p className="text-[15px] font-medium leading-snug">
+                  <MathText text={card.term} />
+                </p>
                 {card.hasImage && <img src={`/api/decks/${deck.id}/cards/${card.id}/image`} alt="" className="mt-2 h-20 w-28 rounded-[12px] object-cover" />}
               </div>
             </div>
             <p className="border-l border-line pl-4 text-[14.5px] leading-snug text-muted">
-              <LinkText text={card.definition} />
+              <MathText text={card.definition} />
             </p>
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
