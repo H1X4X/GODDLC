@@ -1,15 +1,16 @@
-import type { FreebuffUser } from '@freebuff/auth'
+export interface User {
+  sub: string
+  name?: string
+  email?: string
+  picture?: string
+}
 
 export interface Env {
   ASSETS: Fetcher
-  // Attached by Freebuff Sites once provisioned (sites_add_storage). Optional so
-  // the app can explain what is missing instead of crashing.
+  // Bound on deploy. Optional so the app can explain what is missing instead
+  // of crashing.
   DB?: D1Database
   FILES?: R2Bucket
-  // Injected on deploy once Sign in with Freebuff is enabled (sites_enable_auth).
-  FREEBUFF_CLIENT_ID?: string
-  FREEBUFF_ISSUER?: string
-  APP_ORIGIN?: string
   // Study assistant (BytePlus ModelArk chat completions, OpenAI-compatible).
   ARK_API_KEY?: string
   ARK_MODEL?: string
@@ -17,7 +18,7 @@ export interface Env {
 }
 
 export type Variables = {
-  user: FreebuffUser
+  user: User
   db: D1Database
 }
 

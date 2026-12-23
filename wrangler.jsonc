@@ -8,8 +8,7 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": true
   },
-  // Local development bindings. Freebuff Sites attaches the real DB and FILES
-  // bindings on deploy (sites_add_storage), and injects the FREEBUFF_* vars.
+  // Local development bindings. The deployed site binds the real DB and FILES.
   "d1_databases": [
     { "binding": "DB", "database_name": "parcoeur", "database_id": "00000000-0000-0000-0000-000000000000" }
   ],

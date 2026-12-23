@@ -5,10 +5,10 @@ Live site: https://parcoeur-9zncet.freebuff.site
 A flashcard study app in the spirit of Quizlet: a library of decks, three study
 modes (flashcards, multiple-choice learn and a timed match game), per-card
 mastery with a light spaced-repetition schedule, streaks, and a progress page
-with an activity heatmap and accuracy history. Cards can carry an image. It
-runs on Freebuff Sites with Sign in with Freebuff, D1 for data and R2 for
-images, and everything is scoped to the signed-in user. New accounts start
-with starter decks built from the S1 course notes (analyse, nombres complexes,
+with an activity heatmap and accuracy history. Cards can carry an image. There
+is no sign-in: the site is one shared workspace, with D1 for data and R2 for
+images. A fresh workspace starts with starter decks built from the S1 course
+notes (analyse, nombres complexes,
 polynômes, espace euclidien), Algèbre TD exercise decks, QCM decks, a corrected
 Analyse 1 exercises deck and a corrected Analyse 1 exam, with video links.
 
@@ -22,24 +22,21 @@ bun run dev        # http://localhost:5173 with local D1 and R2 (Miniflare)
 bun run build      # dist/client (assets) + dist/parcoeur/index.js (Worker)
 ```
 
-On localhost without a `FREEBUFF_CLIENT_ID`, the app signs you in as a local
-development user so everything works before auth is provisioned. A new
-account is seeded with the starter course decks and some history; Settings can
-restore or clear them.
+A fresh workspace is seeded with the starter course decks and some history;
+Settings can restore or clear them.
 
-## Connect it to Freebuff
+## Deploy it
 
-1. `sites_create`, then `sites_add_storage` for D1 named `DB` and R2 named `FILES`.
-2. `sites_enable_auth` (pass `http://localhost:5173` as the local origin while
-   developing). Copy the development variables into `.dev.vars` (see
-   `.dev.vars.example`) to use real accounts locally.
-3. `bun run build`, then `sites_deploy` with `deploy.json`.
+1. Attach D1 storage bound as `DB` and R2 storage bound as `FILES`.
+2. To enable the AI assistant, set `ARK_API_KEY` and `ARK_MODEL` (see
+   `.dev.vars.example`); everything else works without it.
+3. `bun run build`, then deploy the build with `deploy.json`.
 
 ## Where things are
 
 - `src/worker/` is the Hono API. `db.ts` owns the schema (created on first
   request) and the streak maths, `seed.ts` the sample decks, `auth.ts` the
-  Freebuff integration and the loopback-only development user,
+  shared workspace user and same-origin checks,
   `routes/decks.ts` decks, cards, images and session recording (where mastery
   and due dates are updated), `routes/account.ts` the profile and stats.
 - `src/app/` is the React app. `pages/Flashcards.tsx`, `Learn.tsx` and
@@ -87,7 +84,7 @@ in the same plain notation as the cards, so formulas render with `MathText`.
 
 It uses an OpenAI-compatible chat completions API (BytePlus ModelArk by
 default). Set these server variables in `.dev.vars` for local development or
-in the site environment on deploy:
+in the deployed environment:
 
 - `ARK_API_KEY`: API key from the ModelArk console.
 - `ARK_MODEL`: model or endpoint ID to use.
@@ -99,6 +96,7 @@ else in the app depends on it. The key stays on the server in
 
 ## Security notes
 
-Every `/api/*` route requires a signed-in user and scopes queries by
-`owner_sub`. Mutations must be same-origin. Images are addressed by card row,
-never by R2 key. Personalised responses are `Cache-Control: private, no-store`.
+Every `/api/*` route uses the shared workspace user (`owner_sub = 'public'`).
+Mutations must be same-origin (Origin, or Sec-Fetch-Site when Origin is
+missing). Images are addressed by card row, never by R2 key. API responses are
+`Cache-Control: private, no-store`.

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { Avatar, Badge, Button, ConfirmDialog, useToast } from '../components/ui'
+import { Badge, Button, ConfirmDialog, useToast } from '../components/ui'
 import { api, useApiMutation, useMe } from '../lib/api'
 
 export function Settings() {
@@ -11,7 +11,7 @@ export function Settings() {
   const reset = useApiMutation(() => api('/account/reset', { method: 'POST' }), keys, {
     onSuccess: () => {
       setConfirm(null)
-              toast('Starter decks restored')
+      toast('Starter decks restored')
     },
   })
   const clear = useApiMutation(() => api('/account/data', { method: 'DELETE' }), keys, {
@@ -25,34 +25,14 @@ export function Settings() {
   return (
     <div className="mx-auto max-w-[640px]">
       <h1 className="text-[26px] font-bold tracking-[-0.02em]">Settings</h1>
+      <p className="mt-1 text-[13.5px] text-muted">Your library is saved on this site. No account is needed.</p>
 
       <section className="mt-8">
-        <h2 className="text-[14px] font-semibold">Account</h2>
-        <div className="mt-3 flex items-center gap-4 rounded-card bg-surface p-4 shadow-card">
-          <Avatar name={me.user.name ?? me.user.email ?? 'You'} hue={250} src={me.user.picture} size={48} />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[15px] font-medium">{me.user.name ?? 'Signed in'}</p>
-            {me.user.email && <p className="truncate text-[13px] text-muted">{me.user.email}</p>}
-          </div>
-          {me.capabilities.auth === 'freebuff' ? (
-            <form method="post" action="/auth/freebuff/signout">
-              <input type="hidden" name="returnTo" value="/" />
-              <Button type="submit">Sign out</Button>
-            </form>
-          ) : (
-            <Badge tone="warning">Development user</Badge>
-          )}
-        </div>
-        {me.capabilities.auth === 'development' && <p className="mt-2 text-[12.5px] text-faint">Sign in with Freebuff is not configured yet. Run the app with FREEBUFF_CLIENT_ID set to use real accounts.</p>}
-      </section>
-
-      <section className="mt-8">
-        <h2 className="text-[14px] font-semibold">Connections</h2>
+        <h2 className="text-[14px] font-semibold">Storage</h2>
         <ul className="mt-3 divide-y divide-line rounded-card bg-surface shadow-card">
           {[
             ['Database', me.capabilities.database, 'D1 via the DB binding'],
             ['Card images', me.capabilities.files, 'R2 via the FILES binding'],
-            ['Sign in with Freebuff', me.capabilities.auth === 'freebuff', 'FREEBUFF_CLIENT_ID'],
           ].map(([label, ok, detail]) => (
             <li key={label as string} className="flex h-13 items-center gap-3 px-4">
               <span className="min-w-0 flex-1">

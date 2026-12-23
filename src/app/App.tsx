@@ -3,7 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 
 import { Shell } from './components/Shell'
 import { Spinner, ToastProvider } from './components/ui'
-import { ApiError, useMe } from './lib/api'
+import { useMe } from './lib/api'
 import { Deck } from './pages/Deck'
 import { FixMistakes } from './pages/FixMistakes'
 import { Flashcards } from './pages/Flashcards'
@@ -13,7 +13,7 @@ import { Match } from './pages/Match'
 import { Qcm } from './pages/Qcm'
 import { Review } from './pages/Review'
 import { Settings } from './pages/Settings'
-import { SetupNeeded, SignIn } from './pages/SignIn'
+import { SetupNeeded } from './pages/SetupNeeded'
 import { StatsPage } from './pages/Stats'
 import { Write } from './pages/Write'
 
@@ -28,7 +28,6 @@ function Gate() {
       </div>
     )
   }
-  if (me.error instanceof ApiError && me.error.status === 401) return <SignIn />
   if (me.error) return <SetupNeeded message={me.error.message} />
   return (
     <Routes>

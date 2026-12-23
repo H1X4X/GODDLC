@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 
-import { authMode, privateJson } from '../auth'
-import { mapSession, now, streakFrom } from '../db'
+import { privateJson } from '../auth'
+import { adoptLegacyWorkspace, mapSession, now, streakFrom } from '../db'
 import type { AppContext } from '../env'
 import { clearUser, seedUser } from '../seed'
 import type { Me, Stats } from '../../shared/types'
@@ -18,16 +18,21 @@ account.get('/me', async (c) => {
   const db = c.get('db')
   let row = await db.prepare(`SELECT seeded_at FROM users WHERE owner_sub = ?`).bind(user.sub).first<{ seeded_at: number | null }>()
   if (!row) {
-    await db.prepare(`INSERT INTO users (owner_sub, created_at) VALUES (?, ?)`).bind(user.sub, now()).run()
-    // First visit: furnish the library with sample decks and some history.
-    await seedUser(db, user.sub)
-    row = { seeded_at: now() }
+    if (await adoptLegacyWorkspace(db, user.sub)) {
+      // Keep the adopted workspace's seeded state (and never seed twice).
+      await db.prepare(`INSERT OR IGNORE INTO users (owner_sub, seeded_at, created_at) VALUES (?, NULL, ?)`).bind(user.sub, now()).run()
+    } else {
+      await db.prepare(`INSERT INTO users (owner_sub, created_at) VALUES (?, ?)`).bind(user.sub, now()).run()
+      // First visit: furnish the library with sample decks and some history.
+      await seedUser(db, user.sub)
+    }
+    row = await db.prepare(`SELECT seeded_at FROM users WHERE owner_sub = ?`).bind(user.sub).first<{ seeded_at: number | null }>()
   }
   const body: Me = {
     user: { sub: user.sub, name: user.name, email: user.email, picture: user.picture },
     streak: streakFrom(await sessionDays(db, user.sub)).current,
-    seeded: Boolean(row.seeded_at),
-    capabilities: { database: true, files: Boolean(c.env.FILES), auth: authMode(c.env, c.req.raw) === 'freebuff' ? 'freebuff' : 'development' },
+    seeded: Boolean(row?.seeded_at),
+    capabilities: { database: true, files: Boolean(c.env.FILES) },
   }
   return privateJson(c, body)
 })

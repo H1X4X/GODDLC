@@ -2,9 +2,9 @@ import type { MiddlewareHandler } from 'hono'
 
 import type { AppContext } from './env'
 
-// Schema lives with the Worker: D1 has no migration tool on Freebuff Sites, so
-// tables are created on the first request of each isolate. Add new statements
-// at the end; never edit existing ones in place once deployed.
+// Schema lives with the Worker: D1 has no separate migration step, so tables
+// are created on the first request of each isolate. Add new statements at the
+// end; never edit existing ones in place once deployed.
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS users (
     owner_sub TEXT PRIMARY KEY,
@@ -97,6 +97,27 @@ export const requireDb: MiddlewareHandler<AppContext> = async (c, next) => {
 
 export const id = () => crypto.randomUUID()
 export const now = () => Date.now()
+
+/**
+ * Earlier versions signed users in with Freebuff. When exactly one such
+ * workspace exists, move it to the shared public owner so its decks, progress,
+ * sessions and mistakes stay visible after sign-in was removed.
+ */
+export async function adoptLegacyWorkspace(db: D1Database, owner: string): Promise<boolean> {
+  const rows = await db
+    .prepare(`SELECT owner_sub FROM users WHERE owner_sub != ? UNION SELECT owner_sub FROM decks WHERE owner_sub != ?`)
+    .bind(owner, owner)
+    .all<{ owner_sub: string }>()
+  const owners = [...new Set((rows.results ?? []).map((r) => r.owner_sub))]
+  if (owners.length !== 1) return false
+  const legacy = owners[0]
+  await db.batch(
+    ['users', 'decks', 'cards', 'card_progress', 'sessions', 'mistakes'].map((table) =>
+      db.prepare(`UPDATE ${table} SET owner_sub = ? WHERE owner_sub = ?`).bind(owner, legacy),
+    ),
+  )
+  return true
+}
 
 export function hueFor(text: string): number {
   let h = 0
