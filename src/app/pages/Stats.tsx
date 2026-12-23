@@ -80,7 +80,7 @@ export function StatsPage() {
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: (wi * 7 + di) * 0.006 }}
                   className="aspect-square rounded-[5px]"
-                  style={{ background: day.sessions === 0 ? 'var(--color-surface-2)' : `color-mix(in srgb, var(--color-accent) ${35 + (day.sessions / maxSessions) * 65}%, white)` }}
+                  style={{ background: day.sessions === 0 ? 'var(--color-surface-2)' : `color-mix(in srgb, var(--color-accent) ${35 + (day.sessions / maxSessions) * 65}%, var(--color-surface))` }}
                 />
               )),
             )}

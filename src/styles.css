@@ -1,6 +1,8 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/plus-jakarta-sans';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
 
@@ -184,5 +186,65 @@
     line-height: 1.05;
     margin-left: 0.1em;
     white-space: nowrap;
+  }
+}
+
+/* Dark theme. Unlayered so it wins over Tailwind's theme variables and
+   utilities; the html.dark class is applied before paint by index.html and
+   kept in sync by src/app/lib/theme.ts. */
+html.dark {
+  --color-bg: #0f0f18;
+  --color-surface: #181824;
+  --color-surface-2: #212132;
+  --color-raised: #2c2c40;
+  --color-line: #2a2a3d;
+  --color-line-strong: #3d3d56;
+  --color-fg: #f2f1f9;
+  --color-muted: #b3b0c7;
+  --color-faint: #85829c;
+  --color-accent: #776bf5;
+  --color-accent-soft: #27244d;
+  --color-accent-deep: #9288ff;
+  --color-success: #49d39c;
+  --color-success-soft: #153327;
+  --color-warning: #f0b45a;
+  --color-warning-soft: #3b2c14;
+  --color-danger: #ff8577;
+  --color-danger-soft: #3c1f1d;
+  --color-info: #72acff;
+  --color-info-soft: #172b47;
+  color-scheme: dark;
+}
+html.dark .shadow-card {
+  --tw-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 0 0 1px rgb(255 255 255 / 0.06);
+}
+html.dark .shadow-pop {
+  --tw-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 12px 40px -12px rgb(0 0 0 / 0.65);
+}
+html.dark .shadow-dialog {
+  --tw-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 30px 80px -20px rgb(0 0 0 / 0.75);
+}
+html.dark .shadow-float {
+  --tw-shadow: 0 20px 60px -24px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.06);
+}
+
+/* Brief colour cross-fade while switching light/dark, without animating page
+   transforms or hover lifts. Removed right after the switch. */
+html.theme-anim *,
+html.theme-anim *::before,
+html.theme-anim *::after {
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease,
+    color 220ms ease,
+    fill 220ms ease,
+    stroke 220ms ease,
+    box-shadow 220ms ease !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.theme-anim *,
+  html.theme-anim *::before,
+  html.theme-anim *::after {
+    transition: none !important;
   }
 }

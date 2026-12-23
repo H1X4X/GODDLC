@@ -1,9 +1,11 @@
-import { Flame, Settings } from 'lucide-react'
-import { Link, NavLink, Outlet } from 'react-router'
+import { Flame, Moon, Settings, Sun } from 'lucide-react'
+import { useEffect } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
 
 import { BRAND } from '../../shared/types'
 import { useMe } from '../lib/api'
 import { cx } from '../lib/cx'
+import { applyTheme, useResolvedTheme } from '../lib/theme'
 
 export function Logo({ className }: { className?: string }) {
   return (
@@ -19,7 +21,13 @@ export function Logo({ className }: { className?: string }) {
 
 export function Shell() {
   const { data: me } = useMe()
+  const theme = useResolvedTheme()
+  const location = useLocation()
   const link = 'inline-flex h-9 items-center rounded-control px-3.5 text-[14px] font-medium transition-colors'
+  useEffect(() => {
+    // Keep deep links from "Fix my mistakes" (?card=...) able to scroll to their card.
+    if (!new URLSearchParams(location.search).has('card')) window.scrollTo(0, 0)
+  }, [location.pathname])
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-30 border-b border-line bg-bg/85 backdrop-blur-xl">
@@ -42,6 +50,15 @@ export function Shell() {
                 {me.streak}
               </Link>
             )}
+            <button
+              type="button"
+              onClick={() => applyTheme(theme === 'dark' ? 'light' : 'dark')}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+              className="grid size-9 place-items-center rounded-full text-muted transition-[background-color,color,transform] duration-150 hover:bg-surface hover:text-fg active:scale-95"
+            >
+              {theme === 'dark' ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
+            </button>
             <NavLink
               to="/settings"
               aria-label="Settings"

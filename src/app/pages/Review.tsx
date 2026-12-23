@@ -217,7 +217,7 @@ export function Review() {
                         <MathText text={card.term} />
                       </p>
                     </Face>
-                    <Face label="Definition" className="bg-fg text-white [transform:rotateY(180deg)]">
+                    <Face label="Definition" className="bg-fg text-bg [transform:rotateY(180deg)]">
                       <p className="text-balance text-center text-[22px] font-medium leading-snug sm:text-[28px]">
                         <MathText text={card.definition} />
                       </p>
