@@ -3,9 +3,10 @@ import { useState } from 'react'
 
 import { Badge, Button, ConfirmDialog, Spinner, useToast } from '../components/ui'
 import { api, useApiMutation, useMe } from '../lib/api'
+import { pullState } from '../lib/cloudState'
 import { deckToExport, downloadText } from '../lib/exportImport'
 import { useI18n } from '../lib/i18n'
-import { getDailyGoal, setDailyGoal } from '../lib/prefs'
+import { getDailyGoal, hydrateVideoState, setDailyGoal } from '../lib/prefs'
 import { applyTheme, useThemeMode } from '../lib/theme'
 import type { Card, Deck } from '../../shared/types'
 
@@ -14,7 +15,7 @@ export function Settings() {
   const toast = useToast()
   const theme = useThemeMode()
   const { t, lang, setLang } = useI18n()
-  const [confirm, setConfirm] = useState<'reset' | 'clear' | null>(null)
+  const [confirm, setConfirm] = useState<'reset' | 'clear' | 'progress' | null>(null)
   const [goal, setGoal] = useState(getDailyGoal())
   const [exporting, setExporting] = useState(false)
   async function exportAll() {
@@ -45,6 +46,17 @@ export function Settings() {
     onSuccess: () => {
       setConfirm(null)
       toast('Library cleared')
+    },
+  })
+  const resetProgress = useApiMutation(() => api('/account/progress', { method: 'DELETE' }), keys, {
+    onSuccess: () => {
+      setConfirm(null)
+      toast('Progress reset on all devices')
+      // Refresh local video state from D1 (watched flags were cleared there).
+      void pullState().then((state) => {
+        if (!state?.videos) return
+        for (const [cardId, video] of Object.entries(state.videos)) hydrateVideoState(cardId, video)
+      })
     },
   })
   if (!me) {
@@ -171,6 +183,13 @@ export function Settings() {
           </div>
           <div className="flex items-center gap-3 p-4">
             <span className="min-w-0 flex-1">
+              <span className="block text-[13.5px] font-medium">Reset progress</span>
+              <span className="block text-[12.5px] text-muted">Clears mastery, due dates, sessions, streak, mistakes and watched videos on all devices. Keeps decks, cards and notes.</span>
+            </span>
+            <Button onClick={() => setConfirm('progress')}>Reset</Button>
+          </div>
+          <div className="flex items-center gap-3 p-4">
+            <span className="min-w-0 flex-1">
               <span className="block text-[13.5px] font-medium">{t('Restore starter decks')}</span>
               <span className="block text-[12.5px] text-muted">Replaces your library with the starter course decks.</span>
             </span>
@@ -188,6 +207,7 @@ export function Settings() {
         </div>
       </section>
 
+      <ConfirmDialog open={confirm === 'progress'} onClose={() => setConfirm(null)} onConfirm={() => resetProgress.mutate(undefined)} loading={resetProgress.isPending} title="Reset all progress?" description="Mastery, due dates, sessions, streak, mistakes and watched videos are cleared on every device. Decks, cards and notes stay." confirmLabel="Reset progress" />
       <ConfirmDialog open={confirm === 'reset'} onClose={() => setConfirm(null)} onConfirm={() => reset.mutate(undefined)} loading={reset.isPending} title="Restore starter decks?" description="Your current decks and progress are replaced." confirmLabel="Restore" />
       <ConfirmDialog open={confirm === 'clear'} onClose={() => setConfirm(null)} onConfirm={() => clear.mutate(undefined)} loading={clear.isPending} title="Clear your library?" description="Every deck, card, image and session is deleted." confirmLabel="Clear everything" />
     </div>

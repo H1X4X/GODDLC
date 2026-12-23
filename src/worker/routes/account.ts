@@ -134,3 +134,37 @@ account.delete('/account/data', async (c) => {
   await clearUser(c.get('db'), c.get('user').sub, c.env.FILES)
   return privateJson(c, { ok: true })
 })
+
+// Reset learning progress on every device while keeping decks, cards, notes
+// and settings: mastery, due dates, sessions, streak, mistakes and watched
+// video markers are cleared.
+account.delete('/account/progress', async (c) => {
+  const db = c.get('db')
+  const owner = c.get('user').sub
+  const t = now()
+  const videoRows = await db
+    .prepare(`SELECT key, value FROM user_state WHERE owner_sub = ? AND key LIKE 'video:%'`)
+    .bind(owner)
+    .all<{ key: string; value: string }>()
+  const statements: D1PreparedStatement[] = [
+    db.prepare(`DELETE FROM mistakes WHERE owner_sub = ?`).bind(owner),
+    db.prepare(`DELETE FROM sessions WHERE owner_sub = ?`).bind(owner),
+    db.prepare(`DELETE FROM card_progress WHERE owner_sub = ?`).bind(owner),
+    db.prepare(`UPDATE decks SET last_studied_at = NULL WHERE owner_sub = ?`).bind(owner),
+  ]
+  for (const row of videoRows.results ?? []) {
+    let parsed: { watched?: unknown; note?: unknown } = {}
+    try {
+      parsed = JSON.parse(row.value) as typeof parsed
+    } catch {
+      /* ignore malformed value */
+    }
+    statements.push(
+      db
+        .prepare(`UPDATE user_state SET value = ?, updated_at = ? WHERE owner_sub = ? AND key = ?`)
+        .bind(JSON.stringify({ watched: false, note: typeof parsed.note === 'string' ? parsed.note : '' }), t, owner, row.key),
+    )
+  }
+  await db.batch(statements)
+  return privateJson(c, { ok: true })
+})
