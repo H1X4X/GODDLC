@@ -1,6 +1,6 @@
 # GODDLC
 
-Live site: https://parcoeur-9zncet.freebuff.site
+Live site: https://goddlc.freebuff.site
 
 A flashcard study app in the spirit of Quizlet: a library of decks, three study
 modes (flashcards, multiple-choice learn and a timed match game), per-card
