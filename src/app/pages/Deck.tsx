@@ -332,7 +332,7 @@ export function Deck() {
         title="Delete this card?"
         description="The card is removed. You can undo right after from the toast."
       />
-      <AssistantPanel open={asking} onClose={() => setAsking(false)} deckId={deck.id} deckTitle={deck.title} deckDescription={deck.description} cards={cards} />
+      <AssistantPanel open={asking} onClose={() => setAsking(false)} deckId={deck.id} deckTitle={deck.title} deckDescription={deck.description} cards={regularCards} />
       <AddCardsDialog open={adding} onClose={() => setAdding(false)} deckId={deck.id} />
       <GenerateCardsDialog open={generating} onClose={() => setGenerating(false)} deckId={deck.id} deckTitle={deck.title} />
       <EditDeckDialog open={editing} onClose={() => setEditing(false)} deckId={deck.id} title={deck.title} description={deck.description ?? ''} hue={deck.hue} />

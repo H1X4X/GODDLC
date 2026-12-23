@@ -51,8 +51,8 @@ account.get('/stats', async (c) => {
   const todayStart = startOfUtcDay()
   const [totals, mastered, cards, days, recent, decks, due] = await db.batch([
     db.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(duration_ms), 0) AS ms FROM sessions WHERE owner_sub = ?`).bind(owner),
-    db.prepare(`SELECT COUNT(*) AS n FROM card_progress WHERE owner_sub = ? AND mastery >= 80`).bind(owner),
-    db.prepare(`SELECT COUNT(*) AS n FROM cards WHERE owner_sub = ?`).bind(owner),
+    db.prepare(`SELECT COUNT(*) AS n FROM card_progress p JOIN cards c ON c.id = p.card_id AND c.owner_sub = p.owner_sub WHERE p.owner_sub = ? AND p.mastery >= 80 AND c.term NOT LIKE 'Vidéo%'`).bind(owner),
+    db.prepare(`SELECT COUNT(*) AS n FROM cards WHERE owner_sub = ? AND term NOT LIKE 'Vidéo%'`).bind(owner),
     db
       .prepare(
         `SELECT date(created_at / 1000, 'unixepoch') AS day, COUNT(*) AS n, SUM(score) AS s, SUM(total) AS t FROM sessions WHERE owner_sub = ? AND created_at >= ? GROUP BY day ORDER BY day`,
@@ -62,13 +62,17 @@ account.get('/stats', async (c) => {
     db
       .prepare(
         `SELECT d.id, d.title, d.hue,
-          (SELECT COUNT(*) FROM cards c WHERE c.deck_id = d.id) AS card_count,
-          (SELECT COALESCE(AVG(COALESCE(p.mastery, 0)), 0) FROM cards c LEFT JOIN card_progress p ON p.card_id = c.id WHERE c.deck_id = d.id) AS mastery
+          (SELECT COUNT(*) FROM cards c WHERE c.deck_id = d.id AND c.term NOT LIKE 'Vidéo%') AS card_count,
+          (SELECT COALESCE(AVG(COALESCE(p.mastery, 0)), 0) FROM cards c LEFT JOIN card_progress p ON p.card_id = c.id WHERE c.deck_id = d.id AND c.term NOT LIKE 'Vidéo%') AS mastery
          FROM decks d WHERE d.owner_sub = ? ORDER BY mastery DESC`,
       )
       .bind(owner),
     db
-      .prepare(`SELECT date(next_due / 1000, 'unixepoch') AS day, COUNT(*) AS n FROM card_progress WHERE owner_sub = ? AND next_due IS NOT NULL AND next_due < ? GROUP BY day`)
+      .prepare(
+        `SELECT date(p.next_due / 1000, 'unixepoch') AS day, COUNT(*) AS n
+         FROM card_progress p JOIN cards c ON c.id = p.card_id AND c.owner_sub = p.owner_sub
+         WHERE p.owner_sub = ? AND c.term NOT LIKE 'Vidéo%' AND p.next_due IS NOT NULL AND p.next_due < ? GROUP BY day`,
+      )
       .bind(owner, todayStart + 7 * DAY),
   ])
 

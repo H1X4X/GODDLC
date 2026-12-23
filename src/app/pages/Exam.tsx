@@ -12,6 +12,7 @@ import { cx } from '../lib/cx'
 import { useI18n } from '../lib/i18n'
 import { parseQcm, type QcmQuestion } from '../../shared/qcm'
 import type { Card, SessionResult } from '../../shared/types'
+import { withoutVideoCards } from '../../shared/video'
 
 const EXAM_SECONDS = 10 * 60
 const MAX_QUESTIONS = 20
@@ -35,7 +36,7 @@ export function Exam() {
   const { data, isLoading, isError, error, refetch } = useDeck(id)
   const allQuestions = useMemo(() => {
     if (!data) return [] as ExamQuestion[]
-    return data.cards
+    return withoutVideoCards(data.cards)
       .map((card) => ({ card, qcm: parseQcm(card.term, card.definition) }))
       .filter((item): item is ExamQuestion => item.qcm !== null)
   }, [data])

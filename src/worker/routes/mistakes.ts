@@ -48,7 +48,7 @@ mistakes.get('/:id/mistakes', async (c) => {
         .prepare(
           `SELECT c.id AS card_id, c.term, c.definition, d.id AS deck_id, d.title AS deck_title
            FROM cards c JOIN decks d ON d.id = c.deck_id AND d.owner_sub = c.owner_sub
-           WHERE c.owner_sub = ? AND c.deck_id != ? AND c.term NOT LIKE 'QCM %' AND d.title NOT LIKE 'QCM %'
+           WHERE c.owner_sub = ? AND c.deck_id != ? AND c.term NOT LIKE 'QCM %' AND c.term NOT LIKE 'Vidéo%' AND d.title NOT LIKE 'QCM %'
            ORDER BY c.created_at DESC LIMIT 2000`,
         )
         .bind(owner, deckId)

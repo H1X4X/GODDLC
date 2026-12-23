@@ -13,6 +13,7 @@ import { useDeck } from '../lib/api'
 import { cx } from '../lib/cx'
 import { compareAnswer, type MatchVerdict } from '../../shared/matchAnswer'
 import type { Card, SessionResult } from '../../shared/types'
+import { withoutVideoCards } from '../../shared/video'
 
 const ROUND = 10
 
@@ -36,7 +37,8 @@ export function Write() {
   const navigate = useNavigate()
   const { data, isLoading, isError, error, refetch } = useDeck(id)
   const [round, setRound] = useState(0)
-  const order = useMemo(() => (data ? buildRound(data.cards) : []), [data, round])
+  const studyCards = useMemo(() => (data ? withoutVideoCards(data.cards) : []), [data])
+  const order = useMemo(() => buildRound(studyCards), [studyCards, round])
   const [index, setIndex] = useState(0)
   const [typed, setTyped] = useState('')
   const [check, setCheck] = useState<CheckState | null>(null)

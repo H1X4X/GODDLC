@@ -11,6 +11,7 @@ import { recordSession, useInvalidate, useReview } from '../lib/api'
 import { cx } from '../lib/cx'
 import { useI18n } from '../lib/i18n'
 import type { ReviewCard, SessionResult, StudyGrade } from '../../shared/types'
+import { withoutVideoCards } from '../../shared/video'
 
 // Daily review: every card due today from all decks, in one session, grouped
 // by deck. Answers are saved per deck when that deck's due cards are done
@@ -31,7 +32,7 @@ export function Review() {
   const locked = useRef(false)
 
   useEffect(() => {
-    if (data && session === null) setSession(data.cards)
+    if (data && session === null) setSession(withoutVideoCards(data.cards))
   }, [data, session])
 
   const card = session?.[index]

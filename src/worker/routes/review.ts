@@ -20,7 +20,7 @@ review.get('/', async (c) => {
         `SELECT c.*, d.title AS deck_title, d.hue AS deck_hue, p.correct, p.incorrect, p.streak, p.mastery, p.next_due, p.last_seen
          FROM cards c JOIN decks d ON d.id = c.deck_id AND d.owner_sub = c.owner_sub
          LEFT JOIN card_progress p ON p.card_id = c.id
-         WHERE c.owner_sub = ? AND (p.next_due IS NULL OR p.next_due <= ?)
+         WHERE c.owner_sub = ? AND c.term NOT LIKE 'Vidéo%' AND (p.next_due IS NULL OR p.next_due <= ?)
          ORDER BY COALESCE(d.last_studied_at, d.updated_at) DESC, COALESCE(p.mastery, 0) ASC, c.position ASC`,
       )
       .bind(owner, t),
@@ -29,7 +29,7 @@ review.get('/', async (c) => {
         `SELECT d.id, d.title, d.hue, COUNT(*) AS due
          FROM cards c JOIN decks d ON d.id = c.deck_id AND d.owner_sub = c.owner_sub
          LEFT JOIN card_progress p ON p.card_id = c.id
-         WHERE c.owner_sub = ? AND (p.next_due IS NULL OR p.next_due <= ?)
+         WHERE c.owner_sub = ? AND c.term NOT LIKE 'Vidéo%' AND (p.next_due IS NULL OR p.next_due <= ?)
          GROUP BY d.id ORDER BY due DESC, d.title ASC`,
       )
       .bind(owner, t),

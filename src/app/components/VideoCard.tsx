@@ -17,6 +17,7 @@ export function VideoPreviewCard({ cardId, video }: { cardId: string; video: Vid
 
   return (
     <div
+      id={`card-${cardId}`}
       className={`flex flex-col overflow-hidden rounded-card bg-surface shadow-card transition-[box-shadow,transform] hover:-translate-y-0.5 hover:shadow-pop ${
         state.watched ? 'ring-1 ring-success/50' : ''
       }`}

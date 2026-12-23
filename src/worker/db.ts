@@ -138,10 +138,13 @@ type Row = Record<string, unknown>
 
 export const DECK_SELECT = `
   SELECT d.*,
-    (SELECT COUNT(*) FROM cards c WHERE c.deck_id = d.id AND c.owner_sub = d.owner_sub) AS card_count,
-    (SELECT COUNT(*) FROM card_progress p WHERE p.deck_id = d.id AND p.owner_sub = d.owner_sub AND p.mastery >= 80) AS mastered,
-    (SELECT COALESCE(AVG(COALESCE(p.mastery, 0)), 0) FROM cards c LEFT JOIN card_progress p ON p.card_id = c.id WHERE c.deck_id = d.id AND c.owner_sub = d.owner_sub) AS mastery,
-    (SELECT COUNT(*) FROM cards c LEFT JOIN card_progress p ON p.card_id = c.id WHERE c.deck_id = d.id AND c.owner_sub = d.owner_sub AND (p.next_due IS NULL OR p.next_due <= ?)) AS due_count
+    (SELECT COUNT(*) FROM cards c WHERE c.deck_id = d.id AND c.owner_sub = d.owner_sub AND c.term NOT LIKE 'Vidéo%') AS card_count,
+    (SELECT COUNT(*) FROM card_progress p JOIN cards c ON c.id = p.card_id AND c.owner_sub = p.owner_sub
+      WHERE p.deck_id = d.id AND p.owner_sub = d.owner_sub AND p.mastery >= 80 AND c.term NOT LIKE 'Vidéo%') AS mastered,
+    (SELECT COALESCE(AVG(COALESCE(p.mastery, 0)), 0) FROM cards c LEFT JOIN card_progress p ON p.card_id = c.id
+      WHERE c.deck_id = d.id AND c.owner_sub = d.owner_sub AND c.term NOT LIKE 'Vidéo%') AS mastery,
+    (SELECT COUNT(*) FROM cards c LEFT JOIN card_progress p ON p.card_id = c.id
+      WHERE c.deck_id = d.id AND c.owner_sub = d.owner_sub AND c.term NOT LIKE 'Vidéo%' AND (p.next_due IS NULL OR p.next_due <= ?)) AS due_count
   FROM decks d`
 
 export function mapDeck(r: Row) {

@@ -12,6 +12,7 @@ import { Button, Spinner } from '../components/ui'
 import { useDeck } from '../lib/api'
 import { cx } from '../lib/cx'
 import type { Card, SessionResult } from '../../shared/types'
+import { withoutVideoCards } from '../../shared/video'
 
 const ROUND = 10
 
@@ -39,7 +40,8 @@ export function Learn() {
   const navigate = useNavigate()
   const { data, isLoading, isError, error, refetch } = useDeck(id)
   const [round, setRound] = useState(0)
-  const questions = useMemo(() => (data ? buildRound(data.cards) : []), [data, round])
+  const studyCards = useMemo(() => (data ? withoutVideoCards(data.cards) : []), [data])
+  const questions = useMemo(() => buildRound(studyCards), [studyCards, round])
   const [index, setIndex] = useState(0)
   const [picked, setPicked] = useState<number | null>(null)
   const [results, setResults] = useState<SessionResult[]>([])
@@ -91,16 +93,16 @@ export function Learn() {
       </div>
     )
   }
-  if (data.cards.length < 4) {
+  if (studyCards.length < 4) {
     return (
       <StudyNotice
         title={data.deck.title}
         onExit={() => navigate(`/decks/${id}`)}
         heading="Learn needs at least 4 cards"
         description={
-          data.cards.length === 0
+          studyCards.length === 0
             ? 'This deck has no cards yet. Add some cards, or use Flashcards or Write instead.'
-            : `This deck has ${data.cards.length} ${data.cards.length === 1 ? 'card' : 'cards'}. Add more for multiple-choice questions, or use Flashcards or Write.`
+            : `This deck has ${studyCards.length} ${studyCards.length === 1 ? 'card' : 'cards'}. Add more for multiple-choice questions, or use Flashcards or Write.`
         }
         action={<Button onClick={() => navigate(`/decks/${id}`)}>Back to deck</Button>}
       />

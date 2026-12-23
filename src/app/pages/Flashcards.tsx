@@ -14,6 +14,7 @@ import { useDeck } from '../lib/api'
 import { cx } from '../lib/cx'
 import { useI18n } from '../lib/i18n'
 import type { Card, SessionResult, StudyGrade } from '../../shared/types'
+import { withoutVideoCards } from '../../shared/video'
 
 export function Flashcards() {
   const { id } = useParams()
@@ -21,7 +22,8 @@ export function Flashcards() {
   const { t } = useI18n()
   const { data, isLoading, isError, error, refetch } = useDeck(id)
   const [round, setRound] = useState(0)
-  const order = useMemo(() => (data ? shuffle(data.cards) : []), [data, round])
+  const studyCards = useMemo(() => (data ? withoutVideoCards(data.cards) : []), [data])
+  const order = useMemo(() => shuffle(studyCards), [studyCards, round])
   const [index, setIndex] = useState(0)
   const [flipped, setFlipped] = useState(false)
   const [results, setResults] = useState<SessionResult[]>([])

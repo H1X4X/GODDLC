@@ -13,6 +13,7 @@ import { saveMistakes, useDeck, useInvalidate } from '../lib/api'
 import { cx } from '../lib/cx'
 import { parseQcm, type QcmQuestion } from '../../shared/qcm'
 import type { Card, SessionResult } from '../../shared/types'
+import { withoutVideoCards } from '../../shared/video'
 
 const ROUND = 10
 
@@ -41,7 +42,7 @@ export function Qcm() {
   const invalidate = useInvalidate()
   const { data, isLoading, isError, error, refetch } = useDeck(id)
   const [round, setRound] = useState(0)
-  const questions = useMemo(() => (data ? buildRound(data.cards) : []), [data, round])
+  const questions = useMemo(() => (data ? buildRound(withoutVideoCards(data.cards)) : []), [data, round])
   const [index, setIndex] = useState(0)
   const [picked, setPicked] = useState<string | null>(null)
   const [results, setResults] = useState<Result[]>([])
