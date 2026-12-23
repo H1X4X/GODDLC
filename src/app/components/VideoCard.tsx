@@ -1,7 +1,7 @@
 import { Check, ExternalLink, Play, StickyNote } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
-import { getVideoState, setVideoState, type VideoState } from '../lib/prefs'
+import { getVideoState, onVideoStateChange, setVideoState, type VideoState } from '../lib/prefs'
 import type { VideoInfo } from '../../shared/video'
 
 // Video card on the deck page: YouTube thumbnail preview, direct link, a
@@ -9,6 +9,8 @@ import type { VideoInfo } from '../../shared/video'
 export function VideoPreviewCard({ cardId, video }: { cardId: string; video: VideoInfo }) {
   const [state, setState] = useState<VideoState>(() => getVideoState(cardId))
   const [notesOpen, setNotesOpen] = useState(() => Boolean(getVideoState(cardId).note))
+
+  useEffect(() => onVideoStateChange(cardId, () => setState(getVideoState(cardId))), [cardId])
 
   function update(next: VideoState) {
     setState(next)

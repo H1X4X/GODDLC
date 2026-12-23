@@ -75,6 +75,14 @@ const SCHEMA = [
     window_start INTEGER NOT NULL,
     count INTEGER NOT NULL
   )`,
+  // Per-workspace preferences and video notes/progress, so devices stay in sync.
+  `CREATE TABLE IF NOT EXISTS user_state (
+    owner_sub TEXT NOT NULL,
+    key TEXT NOT NULL,
+    value TEXT NOT NULL,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (owner_sub, key)
+  )`,
 ]
 
 const ready = new WeakMap<D1Database, Promise<void>>()

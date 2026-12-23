@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from 'react'
 
-// Theme preference is stored locally (per browser) and applied to <html> with
-// the .dark class. "system" follows the OS colour scheme live.
+import { pushState } from './cloudState'
+
+// Theme preference is stored locally and synced to D1, then applied to <html>
+// with the .dark class. "system" follows the OS colour scheme live.
 
 export type ThemeMode = 'light' | 'dark' | 'system'
 
@@ -55,7 +57,7 @@ function paint(animate = false) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[dark ? 'dark' : 'light'])
 }
 
-export function applyTheme(next: ThemeMode) {
+export function applyTheme(next: ThemeMode, sync = true) {
   mode = next
   if (typeof window !== 'undefined') {
     try {
@@ -66,6 +68,12 @@ export function applyTheme(next: ThemeMode) {
   }
   paint(true)
   notify()
+  if (sync) void pushState({ theme: next })
+}
+
+/** Apply a theme fetched from the server without sending it back. */
+export function hydrateTheme(next: ThemeMode) {
+  applyTheme(next, false)
 }
 
 export function useThemeMode(): ThemeMode {

@@ -114,6 +114,9 @@ route is `POST /api/decks/:id/assistant` and is rate-limited per IP.
 ## Security notes
 
 Every `/api/*` route uses the shared workspace user (`owner_sub = 'public'`).
-Mutations must be same-origin (Origin, or Sec-Fetch-Site when Origin is
-missing). Images are addressed by card row, never by R2 key. API responses are
+Study progress, sessions, mistakes, preferences and video notes/progress live
+in D1, so all devices visiting the site see the same data. Local storage is
+only a fast/offline cache for preferences and video notes. Mutations must be
+same-origin (Origin, or Sec-Fetch-Site when Origin is missing). Images are
+addressed by card row, never by R2 key. API responses are
 `Cache-Control: private, no-store`.

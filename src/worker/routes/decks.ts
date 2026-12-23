@@ -90,6 +90,7 @@ decks.delete('/:id', async (c) => {
     db.prepare(`DELETE FROM mistakes WHERE owner_sub = ? AND deck_id = ?`).bind(owner, deckId),
     db.prepare(`DELETE FROM sessions WHERE owner_sub = ? AND deck_id = ?`).bind(owner, deckId),
     db.prepare(`DELETE FROM card_progress WHERE owner_sub = ? AND deck_id = ?`).bind(owner, deckId),
+    db.prepare(`DELETE FROM user_state WHERE owner_sub = ? AND key IN (SELECT 'video:' || id FROM cards WHERE owner_sub = ? AND deck_id = ?)`).bind(owner, owner, deckId),
     db.prepare(`DELETE FROM cards WHERE owner_sub = ? AND deck_id = ?`).bind(owner, deckId),
     db.prepare(`DELETE FROM decks WHERE owner_sub = ? AND id = ?`).bind(owner, deckId),
   ])
@@ -158,6 +159,7 @@ decks.delete('/:id/cards/:cardId', async (c) => {
   await db.batch([
     db.prepare(`DELETE FROM mistakes WHERE owner_sub = ? AND card_id = ?`).bind(owner, cardId),
     db.prepare(`DELETE FROM card_progress WHERE owner_sub = ? AND card_id = ?`).bind(owner, cardId),
+    db.prepare(`DELETE FROM user_state WHERE owner_sub = ? AND key = ?`).bind(owner, `video:${cardId}`),
     db.prepare(`DELETE FROM cards WHERE owner_sub = ? AND id = ?`).bind(owner, cardId),
   ])
   if (existing.image_key && c.env.FILES) await c.env.FILES.delete(existing.image_key)

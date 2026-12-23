@@ -58,7 +58,7 @@ export function Settings() {
   return (
     <div className="mx-auto max-w-[640px]">
       <h1 className="text-[26px] font-bold tracking-[-0.02em]">{t('Settings')}</h1>
-      <p className="mt-1 text-[13.5px] text-muted">Your library is saved on this site. No account is needed.</p>
+      <p className="mt-1 text-[13.5px] text-muted">Your library, progress, settings and video notes are saved on this site and synced across devices. No account is needed.</p>
 
       <section className="mt-8">
         <h2 className="text-[14px] font-semibold">{t('Appearance')}</h2>

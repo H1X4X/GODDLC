@@ -1,7 +1,10 @@
 import { useSyncExternalStore } from 'react'
 
-// Lightweight interface language switch (English / Français / العربية).
-// Keys are the English UI strings; missing translations fall back to English.
+import { pushState } from './cloudState'
+
+// Lightweight interface language switch (English / Français / العربية),
+// synced across devices. Keys are the English UI strings; missing
+// translations fall back to English.
 
 export type Lang = 'en' | 'fr' | 'ar'
 
@@ -232,7 +235,7 @@ function applyDom(next: Lang) {
   document.documentElement.dir = next === 'ar' ? 'rtl' : 'ltr'
 }
 
-export function applyLang(next: Lang) {
+export function applyLang(next: Lang, sync = true) {
   lang = next
   if (typeof window !== 'undefined') {
     try {
@@ -243,6 +246,12 @@ export function applyLang(next: Lang) {
   }
   applyDom(next)
   for (const listener of listeners) listener()
+  if (sync) void pushState({ lang: next })
+}
+
+/** Apply a language fetched from the server without sending it back. */
+export function hydrateLang(next: Lang) {
+  applyLang(next, false)
 }
 
 export function translate(next: Lang, key: string): string {

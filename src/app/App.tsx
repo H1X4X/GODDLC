@@ -1,10 +1,15 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 
 import { LoadError } from './components/LoadError'
 import { Shell } from './components/Shell'
 import { Spinner, ToastProvider } from './components/ui'
 import { ApiError, useMe } from './lib/api'
+import { pullState } from './lib/cloudState'
+import { hydrateLang } from './lib/i18n'
+import { hydrateDailyGoal, hydrateVideoState } from './lib/prefs'
+import { hydrateTheme } from './lib/theme'
 import { CheatSheet } from './pages/CheatSheet'
 import { Deck } from './pages/Deck'
 import { Exam } from './pages/Exam'
@@ -35,6 +40,21 @@ const client = new QueryClient({
 
 function Gate() {
   const me = useMe()
+  // Pull the workspace preferences and video notes once per app load so every
+  // device shows the same settings and progress.
+  useEffect(() => {
+    let cancelled = false
+    void pullState().then((state) => {
+      if (cancelled || !state) return
+      if (state.theme) hydrateTheme(state.theme)
+      if (state.lang) hydrateLang(state.lang)
+      if (state.dailyGoal) hydrateDailyGoal(state.dailyGoal)
+      if (state.videos) for (const [cardId, video] of Object.entries(state.videos)) hydrateVideoState(cardId, video)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
   if (me.isLoading) {
     return (
       <div className="grid min-h-screen place-items-center">
