@@ -160,7 +160,7 @@ export function mapSession(r: Row) {
     id: r.id as string,
     deckId: r.deck_id as string,
     deckTitle: (r.deck_title as string | undefined) ?? undefined,
-    mode: r.mode as 'flashcards' | 'learn' | 'match' | 'qcm' | 'fix' | 'review',
+    mode: r.mode as 'flashcards' | 'learn' | 'match' | 'qcm' | 'fix' | 'review' | 'write',
     score,
     total,
     accuracy: total ? Math.round((score / total) * 100) : 0,

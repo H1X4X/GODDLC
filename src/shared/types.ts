@@ -4,7 +4,7 @@ import type { QcmQuestion } from './qcm'
 
 export const BRAND = 'Recall'
 
-export type StudyMode = 'flashcards' | 'learn' | 'match' | 'qcm' | 'fix' | 'review'
+export type StudyMode = 'flashcards' | 'learn' | 'match' | 'qcm' | 'fix' | 'review' | 'write'
 
 export interface Deck {
   id: string

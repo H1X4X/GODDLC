@@ -46,6 +46,14 @@ restore or clear them.
 - `src/styles.css` holds the design tokens. Everything rounded is a squircle
   via `corner-shape`; true circles use the `round` class.
 
+## Write the answer
+
+Decks have a **Write the answer** mode (`/decks/:id/write`). The card term
+is shown; the student types the answer, sees it next to the card definition
+with a suggested verdict (match, close, or no match from
+`src/shared/matchAnswer.ts`), and marks it right or wrong. "Show answer"
+reveals the definition without typing. Sessions are saved with mode `write`.
+
 ## Daily review
 
 The Library page starts with a **Daily review** section: it shows how many

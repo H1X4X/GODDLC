@@ -7,7 +7,7 @@ import type { SessionResult, StudyMode } from '../../shared/types'
 
 export const decks = new Hono<AppContext>()
 
-const MODES = new Set<StudyMode>(['flashcards', 'learn', 'match', 'qcm', 'fix', 'review'])
+const MODES = new Set<StudyMode>(['flashcards', 'learn', 'match', 'qcm', 'fix', 'review', 'write'])
 const DAY = 86_400_000
 
 decks.get('/', async (c) => {

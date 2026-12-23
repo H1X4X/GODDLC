@@ -15,6 +15,7 @@ import { Review } from './pages/Review'
 import { Settings } from './pages/Settings'
 import { SetupNeeded, SignIn } from './pages/SignIn'
 import { StatsPage } from './pages/Stats'
+import { Write } from './pages/Write'
 
 const client = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false, staleTime: 15_000 } } })
 
@@ -43,6 +44,7 @@ function Gate() {
       <Route path="decks/:id/qcm" element={<Qcm />} />
       <Route path="decks/:id/fix" element={<FixMistakes />} />
       <Route path="review" element={<Review />} />
+      <Route path="decks/:id/write" element={<Write />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

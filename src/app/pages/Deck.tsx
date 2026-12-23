@@ -1,4 +1,4 @@
-import { ArrowLeft, Bot, Brain, Check, Image as ImageIcon, Layers, ListChecks, MoreHorizontal, Pencil, Plus, Search, Shuffle, Trash2, Wrench, X } from 'lucide-react'
+import { ArrowLeft, Bot, Brain, Check, Image as ImageIcon, Layers, ListChecks, MoreHorizontal, Pencil, PenLine, Plus, Search, Shuffle, Trash2, Wrench, X } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 
@@ -21,6 +21,7 @@ const baseModes = [
   { key: 'flashcards', label: 'Flashcards', detail: 'Flip through and sort what you know', icon: Layers, min: 1 },
   { key: 'learn', label: 'Learn', detail: 'Multiple choice, focused on weak cards', icon: Brain, min: 4 },
   { key: 'match', label: 'Match', detail: 'Pair terms and definitions against the clock', icon: Shuffle, min: 3 },
+  { key: 'write', label: 'Write the answer', detail: 'Type the answer, then check it', icon: PenLine, min: 1 },
 ]
 
 export function Deck() {
