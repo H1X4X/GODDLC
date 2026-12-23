@@ -11,6 +11,7 @@ import { Learn } from './pages/Learn'
 import { Library } from './pages/Library'
 import { Match } from './pages/Match'
 import { Qcm } from './pages/Qcm'
+import { Review } from './pages/Review'
 import { Settings } from './pages/Settings'
 import { SetupNeeded, SignIn } from './pages/SignIn'
 import { StatsPage } from './pages/Stats'
@@ -41,6 +42,7 @@ function Gate() {
       <Route path="decks/:id/match" element={<Match />} />
       <Route path="decks/:id/qcm" element={<Qcm />} />
       <Route path="decks/:id/fix" element={<FixMistakes />} />
+      <Route path="review" element={<Review />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

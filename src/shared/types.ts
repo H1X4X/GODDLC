@@ -4,7 +4,7 @@ import type { QcmQuestion } from './qcm'
 
 export const BRAND = 'Recall'
 
-export type StudyMode = 'flashcards' | 'learn' | 'match' | 'qcm' | 'fix'
+export type StudyMode = 'flashcards' | 'learn' | 'match' | 'qcm' | 'fix' | 'review'
 
 export interface Deck {
   id: string
@@ -64,6 +64,20 @@ export interface Stats {
 export interface SessionResult {
   cardId: string
   correct: boolean
+}
+
+/** A card due for the daily review, with its deck title and hue. */
+export interface ReviewCard extends Card {
+  deckTitle: string
+  deckHue: number
+}
+
+export interface ReviewData {
+  /** Total cards due today across all decks. */
+  dueCount: number
+  decks: { id: string; title: string; hue: number; dueCount: number }[]
+  /** Due cards grouped by deck (capped at 500). */
+  cards: ReviewCard[]
 }
 
 /** A missed QCM question kept after a round, with the card that explains it. */

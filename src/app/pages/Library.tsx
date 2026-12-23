@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, Plus } from 'lucide-react'
+import { ArrowRight, BookOpen, CalendarCheck, Plus } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 
@@ -8,11 +8,13 @@ import { api, useApiMutation, useDecks, useMe } from '../lib/api'
 import type { Deck } from '../../shared/types'
 
 export function Library() {
+  const navigate = useNavigate()
   const { data: me } = useMe()
   const { data, isLoading } = useDecks()
   const [creating, setCreating] = useState(false)
   const decks = data?.items ?? []
   const due = decks.reduce((n, d) => n + d.dueCount, 0)
+  const dueDecks = decks.filter((d) => d.dueCount > 0).sort((a, b) => b.dueCount - a.dueCount)
   const next = decks.find((d) => d.dueCount > 0) ?? decks[0]
   const first = me?.user.name?.split(' ')[0]
   const hour = new Date().getHours()
@@ -32,6 +34,37 @@ export function Library() {
           New deck
         </Button>
       </div>
+
+      <section className="mt-8 flex flex-col gap-4 rounded-card bg-surface p-5 shadow-card sm:flex-row sm:items-center sm:p-6">
+        <span className="grid size-12 shrink-0 place-items-center rounded-[16px] bg-accent-soft text-accent">
+          <CalendarCheck className="size-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] font-medium text-muted">Daily review</p>
+          <p className="mt-0.5 text-[20px] font-bold tracking-tight">{due > 0 ? `${due} ${due === 1 ? 'card' : 'cards'} due today` : 'All caught up'}</p>
+          {due > 0 ? (
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
+              <span>Across {dueDecks.length} {dueDecks.length === 1 ? 'deck' : 'decks'}:</span>
+              {dueDecks.slice(0, 4).map((d) => (
+                <span key={d.id} className="inline-flex items-center gap-1.5">
+                  <span className="size-2 rounded-full" style={{ background: `hsl(${d.hue} 70% 55%)` }} />
+                  <span className="max-w-[180px] truncate">{d.title}</span>
+                  <span className="tabular-nums text-faint">{d.dueCount}</span>
+                </span>
+              ))}
+              {dueDecks.length > 4 && <span className="text-faint">+{dueDecks.length - 4} more</span>}
+            </p>
+          ) : (
+            <p className="mt-1 text-[13px] text-muted">No cards are due today. New cards and cards you are still learning show up here.</p>
+          )}
+        </div>
+        {data && due > 0 && (
+          <Button variant="primary" className="shrink-0 self-start sm:self-auto" onClick={() => navigate('/review')}>
+            <CalendarCheck />
+            Study {due} due {due === 1 ? 'card' : 'cards'}
+          </Button>
+        )}
+      </section>
 
       {next && (
         <Link

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import type { Card, Deck, Me, Mistake, Session, SessionResult, Stats, StudyMode } from '../../shared/types'
+import type { Card, Deck, Me, Mistake, ReviewData, Session, SessionResult, Stats, StudyMode } from '../../shared/types'
 
 export class ApiError extends Error {
   constructor(
@@ -44,6 +44,7 @@ export const useDeck = (id: string | undefined) =>
     enabled: Boolean(id),
   })
 export const useStats = () => useQuery({ queryKey: ['stats'], queryFn: () => api<Stats>('/stats') })
+export const useReview = () => useQuery({ queryKey: ['review'], queryFn: () => api<ReviewData>('/review'), staleTime: 0, gcTime: 0 })
 export const useMistakes = (deckId: string | undefined) =>
   useQuery({ queryKey: ['mistakes', deckId], queryFn: () => api<{ items: Mistake[] }>(`/decks/${deckId}/mistakes`), enabled: Boolean(deckId) })
 

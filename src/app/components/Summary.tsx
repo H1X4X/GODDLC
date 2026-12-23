@@ -35,7 +35,7 @@ export function Summary({
       .then((r) => {
         if (cancelled) return
         setSaved({ accuracy: r.session.accuracy })
-        void invalidate('deck', 'decks', 'stats', 'me', 'mistakes')
+        void invalidate('deck', 'decks', 'stats', 'me', 'mistakes', 'review')
       })
       .catch((e: Error) => !cancelled && setError(e.message))
     return () => {

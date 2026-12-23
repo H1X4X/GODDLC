@@ -46,6 +46,14 @@ restore or clear them.
 - `src/styles.css` holds the design tokens. Everything rounded is a squircle
   via `corner-shape`; true circles use the `round` class.
 
+## Daily review
+
+The Library page starts with a **Daily review** section: it shows how many
+cards are due today across all decks (and which decks they come from), with
+one button to study them together. `/review` is a flashcard session over
+`GET /api/review`, grouped by deck. Results are saved per deck with mode
+`review` when a deck's due cards are done, and when leaving early.
+
 ## QCM and Fix my mistakes
 
 Decks with QCM cards get a **QCM** study mode: real A–D questions (see

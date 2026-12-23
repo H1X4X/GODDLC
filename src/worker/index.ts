@@ -7,6 +7,7 @@ import { account } from './routes/account'
 import { assistant } from './routes/assistant'
 import { decks } from './routes/decks'
 import { mistakes } from './routes/mistakes'
+import { review } from './routes/review'
 
 const app = new Hono<AppContext>()
 
@@ -22,6 +23,7 @@ api.route('/', account)
 api.route('/decks', decks)
 api.route('/decks', assistant)
 api.route('/decks', mistakes)
+api.route('/review', review)
 app.route('/api', api)
 
 app.onError((error, c) => {
