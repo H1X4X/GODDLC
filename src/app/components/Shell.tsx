@@ -1,10 +1,9 @@
-import { Flame } from 'lucide-react'
+import { Flame, Settings } from 'lucide-react'
 import { Link, NavLink, Outlet } from 'react-router'
 
 import { BRAND } from '../../shared/types'
 import { useMe } from '../lib/api'
 import { cx } from '../lib/cx'
-import { Avatar } from './ui'
 
 export function Logo({ className }: { className?: string }) {
   return (
@@ -43,8 +42,12 @@ export function Shell() {
                 {me.streak}
               </Link>
             )}
-            <NavLink to="/settings" className="grid size-9 place-items-center rounded-full">
-              {me && <Avatar name={me.user.name ?? me.user.email ?? 'You'} hue={250} src={me.user.picture} size={32} />}
+            <NavLink
+              to="/settings"
+              aria-label="Settings"
+              className={({ isActive }) => cx('grid size-9 place-items-center rounded-full transition-colors', isActive ? 'bg-surface text-fg shadow-card' : 'text-muted hover:bg-surface hover:text-fg')}
+            >
+              <Settings className="size-[18px]" />
             </NavLink>
           </div>
         </div>
