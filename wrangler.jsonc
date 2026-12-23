@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "study",
+  "name": "parcoeur",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-09-29",
   "assets": {
@@ -11,8 +11,8 @@
   // Local development bindings. Freebuff Sites attaches the real DB and FILES
   // bindings on deploy (sites_add_storage), and injects the FREEBUFF_* vars.
   "d1_databases": [
-    { "binding": "DB", "database_name": "study", "database_id": "00000000-0000-0000-0000-000000000000" }
+    { "binding": "DB", "database_name": "parcoeur", "database_id": "00000000-0000-0000-0000-000000000000" }
   ],
-  "r2_buckets": [{ "binding": "FILES", "bucket_name": "study-files" }],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "parcoeur-files" }],
   "observability": { "enabled": true }
 }

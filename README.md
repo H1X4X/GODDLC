@@ -1,4 +1,6 @@
-# Study app
+# Parcoeur
+
+Live site: https://parcoeur-9zncet.freebuff.site
 
 A flashcard study app in the spirit of Quizlet: a library of decks, three study
 modes (flashcards, multiple-choice learn and a timed match game), per-card
@@ -17,7 +19,7 @@ The product name is `BRAND` in `src/shared/types.ts`; change it once.
 ```sh
 bun install
 bun run dev        # http://localhost:5173 with local D1 and R2 (Miniflare)
-bun run build      # dist/client (assets) + dist/study/index.js (Worker)
+bun run build      # dist/client (assets) + dist/parcoeur/index.js (Worker)
 ```
 
 On localhost without a `FREEBUFF_CLIENT_ID`, the app signs you in as a local

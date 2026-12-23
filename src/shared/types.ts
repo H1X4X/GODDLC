@@ -2,7 +2,7 @@
 
 import type { QcmQuestion } from './qcm'
 
-export const BRAND = 'Recall'
+export const BRAND = 'Parcoeur'
 
 export type StudyMode = 'flashcards' | 'learn' | 'match' | 'qcm' | 'fix' | 'review' | 'write'
 
