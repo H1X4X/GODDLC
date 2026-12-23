@@ -3,6 +3,7 @@ import { BookOpen, Check, CheckCircle2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
+import { AiExplain } from '../components/AiExplain'
 import { LoadError } from '../components/LoadError'
 import { MathText } from '../components/MathText'
 import { StudyFrame } from '../components/Shell'
@@ -191,6 +192,11 @@ export function FixMistakes() {
                   <p className={cx(picked !== q.answer && 'mt-1', 'text-muted')}>
                     <MathText text={q.explanation} />
                   </p>
+                  {picked !== q.answer && (
+                    <AiExplain
+                      prompt={`Question: ${q.question}\nOptions:\n${q.options.map((o) => `${o.label}) ${o.text}`).join('\n')}\nCorrect answer: ${q.answer}) ${q.correctText}\nExplanation: ${q.explanation}\nI answered: ${picked}) ${q.options.find((o) => o.label === picked)?.text ?? ''}\nExplain why my answer is wrong and how to get the correct answer.`}
+                    />
+                  )}
                   {item.source ? (
                     <Link
                       to={`/decks/${item.source.deckId}?card=${item.source.cardId}`}

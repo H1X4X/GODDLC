@@ -354,34 +354,55 @@ export function Menu({
 }
 
 // Toasts
-type Toast = { id: number; message: string; tone: 'neutral' | 'danger' }
-const ToastContext = createContext<(message: string, tone?: Toast['tone']) => void>(() => {})
+type ToastTone = 'neutral' | 'danger'
+type ToastAction = { label: string; onClick: () => void | Promise<void> }
+type Toast = { id: number; message: string; tone: ToastTone; action?: ToastAction }
+type ToastOptions = { tone?: ToastTone; action?: ToastAction; durationMs?: number }
+const ToastContext = createContext<(message: string, options?: ToastTone | ToastOptions) => void>(() => {})
 export const useToast = () => useContext(ToastContext)
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([])
-  const push = useCallback((message: string, tone: Toast['tone'] = 'neutral') => {
-    const id = Date.now() + Math.random()
-    setToasts((t) => [...t, { id, message, tone }])
-    window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3200)
-  }, [])
+  const dismiss = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), [])
+  const push = useCallback(
+    (message: string, options?: ToastTone | ToastOptions) => {
+      const opts: ToastOptions = typeof options === 'string' ? { tone: options } : (options ?? {})
+      const id = Date.now() + Math.random()
+      setToasts((t) => [...t.slice(-3), { id, message, tone: opts.tone ?? 'neutral', action: opts.action }])
+      window.setTimeout(() => dismiss(id), opts.durationMs ?? (opts.action ? 7000 : 3200))
+    },
+    [dismiss],
+  )
   return (
     <ToastContext.Provider value={push}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-5 z-[60] flex flex-col items-center gap-2">
+      <div className="pointer-events-none fixed inset-x-0 bottom-5 z-[60] flex flex-col items-center gap-2 px-4">
         <AnimatePresence>
           {toasts.map((t) => (
             <motion.div
               key={t.id}
+              layout
               initial={{ opacity: 0, y: 12, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.96 }}
               className={cx(
-                'pointer-events-auto rounded-control px-4 py-2.5 text-[13.5px] font-medium shadow-pop',
+                'pointer-events-auto flex items-center gap-3 rounded-control px-4 py-2.5 text-[13.5px] font-medium shadow-pop',
                 t.tone === 'danger' ? 'bg-danger text-white' : 'bg-fg text-bg',
               )}
             >
-              {t.message}
+              <span>{t.message}</span>
+              {t.action && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    dismiss(t.id)
+                    void t.action?.onClick()
+                  }}
+                  className="rounded-tile px-2 py-1 text-[12.5px] font-semibold underline underline-offset-2 hover:no-underline"
+                >
+                  {t.action.label}
+                </button>
+              )}
             </motion.div>
           ))}
         </AnimatePresence>

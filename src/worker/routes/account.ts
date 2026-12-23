@@ -8,6 +8,14 @@ import type { Me, Stats } from '../../shared/types'
 
 export const account = new Hono<AppContext>()
 
+const DAY = 86_400_000
+
+function startOfUtcDay(t = now()): number {
+  const d = new Date(t)
+  d.setUTCHours(0, 0, 0, 0)
+  return d.getTime()
+}
+
 async function sessionDays(db: D1Database, owner: string): Promise<Set<string>> {
   const rows = await db.prepare(`SELECT DISTINCT date(created_at / 1000, 'unixepoch') AS day FROM sessions WHERE owner_sub = ?`).bind(owner).all<{ day: string }>()
   return new Set(rows.results.map((r) => r.day))
@@ -25,10 +33,12 @@ account.get('/me', async (c) => {
     if (!adopted && inserted.meta.changes > 0) await seedUser(db, user.sub)
     row = await db.prepare(`SELECT seeded_at FROM users WHERE owner_sub = ?`).bind(user.sub).first<{ seeded_at: number | null }>()
   }
+  const today = await db.prepare(`SELECT COALESCE(SUM(total), 0) AS n FROM sessions WHERE owner_sub = ? AND created_at >= ?`).bind(user.sub, startOfUtcDay()).first<{ n: number }>()
   const body: Me = {
     user: { sub: user.sub, name: user.name, email: user.email, picture: user.picture },
     streak: streakFrom(await sessionDays(db, user.sub)).current,
     seeded: Boolean(row?.seeded_at),
+    todayCards: Number(today?.n ?? 0),
     capabilities: { database: true, files: Boolean(c.env.FILES) },
   }
   return privateJson(c, body)
@@ -37,8 +47,9 @@ account.get('/me', async (c) => {
 account.get('/stats', async (c) => {
   const db = c.get('db')
   const owner = c.get('user').sub
-  const since = now() - 84 * 86_400_000
-  const [totals, mastered, cards, days, recent, decks] = await db.batch([
+  const since = now() - 84 * DAY
+  const todayStart = startOfUtcDay()
+  const [totals, mastered, cards, days, recent, decks, due] = await db.batch([
     db.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(duration_ms), 0) AS ms FROM sessions WHERE owner_sub = ?`).bind(owner),
     db.prepare(`SELECT COUNT(*) AS n FROM card_progress WHERE owner_sub = ? AND mastery >= 80`).bind(owner),
     db.prepare(`SELECT COUNT(*) AS n FROM cards WHERE owner_sub = ?`).bind(owner),
@@ -56,6 +67,9 @@ account.get('/stats', async (c) => {
          FROM decks d WHERE d.owner_sub = ? ORDER BY mastery DESC`,
       )
       .bind(owner),
+    db
+      .prepare(`SELECT date(next_due / 1000, 'unixepoch') AS day, COUNT(*) AS n FROM card_progress WHERE owner_sub = ? AND next_due IS NOT NULL AND next_due < ? GROUP BY day`)
+      .bind(owner, todayStart + 7 * DAY),
   ])
 
   const byDay = new Map((days.results as { day: string; n: number; s: number; t: number }[]).map((r) => [r.day, r]))
@@ -69,6 +83,18 @@ account.get('/stats', async (c) => {
     series.push({ date: key, sessions: Number(row?.n ?? 0), accuracy: row && Number(row.t) ? Math.round((Number(row.s) / Number(row.t)) * 100) : null })
     cursor.setUTCDate(cursor.getUTCDate() + 1)
   }
+  const todayKey = new Date(todayStart).toISOString().slice(0, 10)
+  const lastKey = new Date(todayStart + 6 * DAY).toISOString().slice(0, 10)
+  const forecast = new Map<string, number>()
+  for (const row of (due.results ?? []) as { day: string; n: number }[]) {
+    const key = row.day < todayKey ? todayKey : row.day
+    if (key > lastKey) continue
+    forecast.set(key, (forecast.get(key) ?? 0) + Number(row.n ?? 0))
+  }
+  const dueForecast = Array.from({ length: 7 }, (_, i) => {
+    const day = new Date(todayStart + i * DAY).toISOString().slice(0, 10)
+    return { day, count: forecast.get(day) ?? 0 }
+  })
   const streak = streakFrom(await sessionDays(db, owner))
   const body: Stats = {
     streak: streak.current,
@@ -77,7 +103,9 @@ account.get('/stats', async (c) => {
     cardsMastered: Number((mastered.results[0] as { n: number }).n),
     cardsTotal: Number((cards.results[0] as { n: number }).n),
     minutes: Math.round(Number((totals.results[0] as { ms: number }).ms) / 60_000),
+    todayCards: Number(byDay.get(todayKey)?.t ?? 0),
     days: series,
+    dueForecast,
     recent: (recent.results as Record<string, unknown>[]).map(mapSession),
     decks: (decks.results as { id: string; title: string; hue: number; card_count: number; mastery: number }[]).map((d) => ({
       id: d.id,

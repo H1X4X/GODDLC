@@ -10,8 +10,14 @@ import type { SessionResult, StudyMode } from '../../shared/types'
 
 export const decks = new Hono<AppContext>()
 
-const MODES = new Set<StudyMode>(['flashcards', 'learn', 'match', 'qcm', 'fix', 'review', 'write'])
+const MODES = new Set<StudyMode>(['flashcards', 'learn', 'match', 'qcm', 'fix', 'review', 'write', 'exam'])
 const DAY = 86_400_000
+
+function cleanHue(value: unknown, fallback: number): number {
+  const n = typeof value === 'number' ? value : NaN
+  if (!Number.isFinite(n)) return fallback
+  return ((Math.round(n) % 360) + 360) % 360
+}
 
 decks.get('/', async (c) => {
   const rows = await c.get('db').prepare(`${DECK_SELECT} WHERE d.owner_sub = ? ORDER BY COALESCE(d.last_studied_at, d.updated_at) DESC`).bind(now(), c.get('user').sub).all()
@@ -21,7 +27,7 @@ decks.get('/', async (c) => {
 decks.post('/', async (c) => {
   const db = c.get('db')
   const owner = c.get('user').sub
-  const input = await readJsonObject<{ title?: string; description?: string; cards?: { term: string; definition: string }[] }>(c)
+  const input = await readJsonObject<{ title?: string; description?: string; hue?: number; cards?: { term: string; definition: string }[] }>(c)
   if (!input) return c.json({ error: 'Invalid JSON body.' }, 400)
   const title = input.title?.trim().slice(0, 80)
   if (!title) return c.json({ error: 'Give the deck a title.' }, 400)
@@ -30,7 +36,7 @@ decks.post('/', async (c) => {
   const statements = [
     db
       .prepare(`INSERT INTO decks (id, owner_sub, title, description, hue, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)`)
-      .bind(deckId, owner, title, input.description?.trim().slice(0, 300) || null, hueFor(title), t, t),
+      .bind(deckId, owner, title, input.description?.trim().slice(0, 300) || null, cleanHue(input.hue, hueFor(title)), t, t),
   ]
   cleanCards(input.cards).forEach((card, i) => {
     statements.push(
@@ -63,14 +69,15 @@ decks.patch('/:id', async (c) => {
   const db = c.get('db')
   const owner = c.get('user').sub
   const deckId = c.req.param('id')
-  const input = await readJsonObject<{ title?: string; description?: string | null }>(c)
+  const input = await readJsonObject<{ title?: string; description?: string | null; hue?: number }>(c)
   if (!input) return c.json({ error: 'Invalid JSON body.' }, 400)
   const existing = await db.prepare(`SELECT * FROM decks WHERE owner_sub = ? AND id = ?`).bind(owner, deckId).first<Record<string, unknown>>()
   if (!existing) return c.json({ error: 'Not found.' }, 404)
   const title = (input.title ?? (existing.title as string)).trim().slice(0, 80)
   if (!title) return c.json({ error: 'Give the deck a title.' }, 400)
   const description = input.description === undefined ? (existing.description as string | null) : input.description?.trim().slice(0, 300) || null
-  await db.prepare(`UPDATE decks SET title = ?, description = ?, updated_at = ? WHERE owner_sub = ? AND id = ?`).bind(title, description, now(), owner, deckId).run()
+  const hue = cleanHue(input.hue, Number(existing.hue ?? 250))
+  await db.prepare(`UPDATE decks SET title = ?, description = ?, hue = ?, updated_at = ? WHERE owner_sub = ? AND id = ?`).bind(title, description, hue, now(), owner, deckId).run()
   return privateJson(c, { ok: true })
 })
 
@@ -254,12 +261,31 @@ decks.post('/:id/sessions', async (c) => {
     if (!row) continue
     seen.add(r.cardId)
     if (r.correct) score++
+    const grade = r.grade && ['again', 'hard', 'good', 'easy'].includes(r.grade) ? r.grade : r.correct ? 'good' : 'again'
     const correct = Number(row.correct ?? 0) + (r.correct ? 1 : 0)
     const incorrect = Number(row.incorrect ?? 0) + (r.correct ? 0 : 1)
-    const streak = r.correct ? Number(row.streak ?? 0) + 1 : 0
     const previous = Number(row.mastery ?? 0)
-    const mastery = r.correct ? Math.min(100, previous + Math.max(10, Math.round((100 - previous) * 0.35))) : Math.max(0, Math.round(previous * 0.5))
-    const interval = r.correct ? Math.min(30, Math.pow(2, streak)) * DAY : 0
+    const previousStreak = Number(row.streak ?? 0)
+    let streak: number
+    let mastery: number
+    let interval: number
+    if (grade === 'again' || !r.correct) {
+      streak = 0
+      mastery = Math.max(0, Math.round(previous * 0.5))
+      interval = 0
+    } else if (grade === 'hard') {
+      streak = Math.max(1, previousStreak)
+      mastery = Math.min(100, previous + Math.max(5, Math.round((100 - previous) * 0.15)))
+      interval = 1 * DAY
+    } else if (grade === 'easy') {
+      streak = previousStreak + 1
+      mastery = Math.min(100, previous + Math.max(15, Math.round((100 - previous) * 0.55)))
+      interval = Math.min(60, Math.pow(2, streak + 1)) * DAY
+    } else {
+      streak = previousStreak + 1
+      mastery = Math.min(100, previous + Math.max(10, Math.round((100 - previous) * 0.35)))
+      interval = Math.min(30, Math.pow(2, streak)) * DAY
+    }
     statements.push(
       db
         .prepare(

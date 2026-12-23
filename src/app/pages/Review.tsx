@@ -1,14 +1,16 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { CalendarCheck, Check, RotateCcw, X } from 'lucide-react'
+import { CalendarCheck, RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 
 import { MathText } from '../components/MathText'
+import { RatingButtons } from '../components/RatingButtons'
 import { StudyFrame } from '../components/Shell'
 import { Button, Spinner } from '../components/ui'
 import { recordSession, useInvalidate, useReview } from '../lib/api'
 import { cx } from '../lib/cx'
-import type { ReviewCard, SessionResult } from '../../shared/types'
+import { useI18n } from '../lib/i18n'
+import type { ReviewCard, SessionResult, StudyGrade } from '../../shared/types'
 
 // Daily review: every card due today from all decks, in one session, grouped
 // by deck. Answers are saved per deck when that deck's due cards are done
@@ -16,6 +18,7 @@ import type { ReviewCard, SessionResult } from '../../shared/types'
 export function Review() {
   const navigate = useNavigate()
   const invalidate = useInvalidate()
+  const { t } = useI18n()
   const { data, isLoading, isError, refetch } = useReview()
   const [session, setSession] = useState<ReviewCard[] | null>(null)
   const [index, setIndex] = useState(0)
@@ -64,13 +67,14 @@ export function Review() {
     save(deckId, list, duration)
   }
 
-  function answer(correct: boolean) {
+  function rate(grade: StudyGrade) {
     if (!card || done || !flipped || locked.current) return
+    const correct = grade !== 'again'
     locked.current = true
     setDirection(correct ? 1 : -1)
-    setResults((r) => [...r, { cardId: card.id, correct }])
+    setResults((r) => [...r, { cardId: card.id, correct, grade }])
     const list = pending.current.get(card.deckId) ?? []
-    list.push({ cardId: card.id, correct })
+    list.push({ cardId: card.id, correct, grade })
     pending.current.set(card.deckId, list)
     // When the deck's last due card is answered, save this deck's results.
     const moreInDeck = (session ?? []).slice(index + 1).some((c) => c.deckId === card.deckId)
@@ -120,9 +124,18 @@ export function Review() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (done || !card) return
-      if (e.key === ' ' || e.key === 'Enter') (e.preventDefault(), setFlipped((f) => !f))
-      if (e.key === 'ArrowRight') answer(true)
-      if (e.key === 'ArrowLeft') answer(false)
+      if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault()
+        setFlipped((f) => !f)
+        return
+      }
+      if (!flipped) return
+      const grades: Record<string, StudyGrade> = { '1': 'again', '2': 'hard', '3': 'good', '4': 'easy', ArrowLeft: 'again', ArrowRight: 'good' }
+      const grade = grades[e.key]
+      if (grade) {
+        e.preventDefault()
+        rate(grade)
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -228,20 +241,21 @@ export function Review() {
             </AnimatePresence>
           </div>
 
-          <div className="mt-6 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-            <button type="button" onClick={() => answer(false)} disabled={!flipped} className="inline-flex h-14 items-center justify-center gap-2 rounded-[16px] border-2 border-danger/30 bg-danger-soft text-[15px] font-semibold text-danger transition-colors hover:border-danger disabled:pointer-events-none disabled:opacity-40">
-              <X className="size-5" />
-              Still learning
-            </button>
-            <button type="button" onClick={() => setFlipped((f) => !f)} aria-label="Flip" className="grid size-14 place-items-center rounded-[16px] border border-line-strong bg-surface text-muted transition-colors hover:text-fg">
-              <RotateCcw className="size-5" />
-            </button>
-            <button type="button" onClick={() => answer(true)} disabled={!flipped} className="inline-flex h-14 items-center justify-center gap-2 rounded-[16px] border-2 border-success/30 bg-success-soft text-[15px] font-semibold text-success transition-colors hover:border-success disabled:pointer-events-none disabled:opacity-40">
-              <Check className="size-5" />
-              Got it
-            </button>
+          <div className="mt-6">
+            {!flipped ? (
+              <button
+                type="button"
+                onClick={() => setFlipped(true)}
+                className="flex h-14 w-full items-center justify-center gap-2 rounded-[16px] border-2 border-line-strong bg-surface text-[15px] font-semibold text-fg transition-colors hover:border-accent hover:text-accent"
+              >
+                <RotateCcw className="size-5" />
+                {t('Show answer')}
+              </button>
+            ) : (
+              <RatingButtons onRate={rate} />
+            )}
           </div>
-          <p className="mt-3 text-center text-[12.5px] text-faint">Space flips, then arrow keys answer</p>
+          <p className="mt-3 text-center text-[12.5px] text-faint">Space flips · then 1–4 or arrows rate: Again / Hard / Good / Easy</p>
         </div>
       )}
     </StudyFrame>

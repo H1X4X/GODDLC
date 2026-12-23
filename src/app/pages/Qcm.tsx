@@ -3,6 +3,7 @@ import { Check, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 
+import { AiExplain } from '../components/AiExplain'
 import { LoadError } from '../components/LoadError'
 import { MathText } from '../components/MathText'
 import { StudyFrame } from '../components/Shell'
@@ -190,6 +191,11 @@ export function Qcm() {
                   <p className={cx(picked !== question.qcm.answer && 'mt-1', 'text-muted')}>
                     <MathText text={question.qcm.explanation} />
                   </p>
+                  {picked !== question.qcm.answer && (
+                    <AiExplain
+                      prompt={`Question: ${question.qcm.question}\nOptions:\n${question.qcm.options.map((o) => `${o.label}) ${o.text}`).join('\n')}\nCorrect answer: ${question.qcm.answer}) ${question.qcm.correctText}\nExplanation: ${question.qcm.explanation}\nI answered: ${picked}) ${question.qcm.options.find((o) => o.label === picked)?.text ?? ''}\nExplain why my answer is wrong and how to get the correct answer.`}
+                    />
+                  )}
                   <div className="mt-3 flex justify-end">
                     <Button variant="primary" onClick={next}>
                       {index + 1 === questions.length ? 'See results' : 'Next question'}

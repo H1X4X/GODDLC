@@ -107,6 +107,33 @@ export function StatsPage() {
         </Card>
       </div>
 
+      <Card className="mt-3 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-[14px] font-semibold">Due forecast</h2>
+          <span className="text-[12.5px] text-faint">Next 7 days · {data.todayCards} cards reviewed today</span>
+        </div>
+        <div className="mt-4 flex h-[112px] items-end gap-2 sm:gap-4">
+          {data.dueForecast.map((d, i) => {
+            const max = Math.max(1, ...data.dueForecast.map((x) => x.count))
+            const label = i === 0 ? 'Today' : new Date(`${d.day}T00:00:00Z`).toLocaleDateString(undefined, { weekday: 'short', timeZone: 'UTC' })
+            return (
+              <div key={d.day} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5" title={`${d.day}: ${d.count} due`}>
+                <span className="text-[12px] font-medium tabular-nums text-muted">{d.count}</span>
+                <div className="flex h-[64px] w-full items-end overflow-hidden rounded-[8px] bg-surface-2">
+                  <motion.div
+                    initial={{ height: 0 }}
+                    animate={{ height: `${Math.max(5, (d.count / max) * 100)}%` }}
+                    transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                    className={cx('w-full rounded-[8px]', d.count === 0 ? 'bg-surface-2' : i === 0 ? 'bg-accent' : 'bg-accent/60')}
+                  />
+                </div>
+                <span className="text-[11.5px] text-faint">{label}</span>
+              </div>
+            )
+          })}
+        </div>
+      </Card>
+
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
         <Card className="p-5">
           <h2 className="text-[14px] font-semibold">Decks</h2>

@@ -26,6 +26,13 @@ A fresh workspace is seeded with the starter course decks and some history;
 Settings can restore or clear them. Each deck starts with a grid of video
 preview cards (YouTube thumbnails) above its regular cards.
 
+Features: dark mode, study assistant, video previews with notes/watch progress,
+global search, daily goal, due forecast, four-button spaced repetition
+(Again/Hard/Good/Easy), Pomodoro focus timer, exam mode, AI card generation
+and mistake explanations, JSON/CSV import–export, print cheat sheets, undo
+after delete, French/Arabic interface switch, keyboard shortcuts and offline
+PWA support.
+
 ## Deploy it
 
 1. Attach D1 storage bound as `DB` and R2 storage bound as `FILES`.

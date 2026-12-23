@@ -4,7 +4,9 @@ import type { QcmQuestion } from './qcm'
 
 export const BRAND = 'GODDLC'
 
-export type StudyMode = 'flashcards' | 'learn' | 'match' | 'qcm' | 'fix' | 'review' | 'write'
+export type StudyMode = 'flashcards' | 'learn' | 'match' | 'qcm' | 'fix' | 'review' | 'write' | 'exam'
+
+export type StudyGrade = 'again' | 'hard' | 'good' | 'easy'
 
 export interface Deck {
   id: string
@@ -46,6 +48,7 @@ export interface Me {
   user: { sub: string; name?: string; email?: string; picture?: string }
   streak: number
   seeded: boolean
+  todayCards: number
   capabilities: { database: boolean; files: boolean }
 }
 
@@ -56,7 +59,9 @@ export interface Stats {
   cardsMastered: number
   cardsTotal: number
   minutes: number
+  todayCards: number
   days: { date: string; sessions: number; accuracy: number | null }[]
+  dueForecast: { day: string; count: number }[]
   recent: Session[]
   decks: { id: string; title: string; hue: number; mastery: number; cardCount: number }[]
 }
@@ -64,6 +69,29 @@ export interface Stats {
 export interface SessionResult {
   cardId: string
   correct: boolean
+  grade?: StudyGrade
+}
+
+export interface SearchDeckResult {
+  id: string
+  title: string
+  description: string | null
+  hue: number
+  cardCount: number
+}
+
+export interface SearchCardResult {
+  id: string
+  deckId: string
+  deckTitle: string
+  deckHue: number
+  term: string
+  definition: string
+}
+
+export interface SearchResults {
+  decks: SearchDeckResult[]
+  cards: SearchCardResult[]
 }
 
 /** A card due for the daily review, with its deck title and hue. */

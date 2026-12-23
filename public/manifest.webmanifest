@@ -1,0 +1,15 @@
+{
+  "name": "GODDLC",
+  "short_name": "GODDLC",
+  "description": "Flashcards, quizzes, videos and exams that remember what you forget.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0f0f18",
+  "theme_color": "#5b4df0",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

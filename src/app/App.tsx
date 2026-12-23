@@ -5,7 +5,9 @@ import { LoadError } from './components/LoadError'
 import { Shell } from './components/Shell'
 import { Spinner, ToastProvider } from './components/ui'
 import { ApiError, useMe } from './lib/api'
+import { CheatSheet } from './pages/CheatSheet'
 import { Deck } from './pages/Deck'
+import { Exam } from './pages/Exam'
 import { FixMistakes } from './pages/FixMistakes'
 import { Flashcards } from './pages/Flashcards'
 import { Learn } from './pages/Learn'
@@ -13,6 +15,7 @@ import { Library } from './pages/Library'
 import { Match } from './pages/Match'
 import { Qcm } from './pages/Qcm'
 import { Review } from './pages/Review'
+import { SearchPage } from './pages/Search'
 import { Settings } from './pages/Settings'
 import { SetupNeeded } from './pages/SetupNeeded'
 import { StatsPage } from './pages/Stats'
@@ -47,9 +50,12 @@ function Gate() {
       <Route element={<Shell />}>
         <Route index element={<Library />} />
         <Route path="decks/:id" element={<Deck />} />
+        <Route path="search" element={<SearchPage />} />
         <Route path="stats" element={<StatsPage />} />
         <Route path="settings" element={<Settings />} />
       </Route>
+      <Route path="decks/:id/exam" element={<Exam />} />
+      <Route path="decks/:id/cheatsheet" element={<CheatSheet />} />
       <Route path="decks/:id/flashcards" element={<Flashcards />} />
       <Route path="decks/:id/learn" element={<Learn />} />
       <Route path="decks/:id/match" element={<Match />} />

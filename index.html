@@ -8,10 +8,21 @@
     <title>GODDLC</title>
     <meta name="description" content="Flashcards, quizzes and matching games that remember what you forget." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <link rel="preconnect" href="https://i.ytimg.com" />
     <link rel="dns-prefetch" href="https://i.ytimg.com" />
     <script>
       ;(function () {
+        try {
+          var language = localStorage.getItem('goddlc-lang')
+          if (language === 'fr' || language === 'ar') {
+            document.documentElement.lang = language
+            if (language === 'ar') document.documentElement.dir = 'rtl'
+          }
+        } catch (e) {}
         try {
           var stored = localStorage.getItem('goddlc-theme')
           var dark = stored === 'dark' || ((stored === 'system' || !stored) && window.matchMedia('(prefers-color-scheme: dark)').matches)
