@@ -23,7 +23,8 @@ bun run build      # dist/client (assets) + dist/parcoeur/index.js (Worker)
 ```
 
 A fresh workspace is seeded with the starter course decks and some history;
-Settings can restore or clear them.
+Settings can restore or clear them. Each deck starts with a grid of video
+preview cards (YouTube thumbnails) above its regular cards.
 
 ## Deploy it
 

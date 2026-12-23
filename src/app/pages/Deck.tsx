@@ -1,4 +1,4 @@
-import { ArrowLeft, Bot, Brain, Check, Image as ImageIcon, Layers, ListChecks, MoreHorizontal, Pencil, PenLine, Plus, Search, Shuffle, Trash2, Wrench, X } from 'lucide-react'
+import { ArrowLeft, Bot, Brain, Check, ExternalLink, Image as ImageIcon, Layers, ListChecks, MoreHorizontal, Pencil, PenLine, Play, Plus, Search, Shuffle, Trash2, Wrench, X } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 
@@ -13,6 +13,7 @@ import { relativeTime } from '../lib/format'
 import { MAX_BULK_CARDS, parseCards } from '../../shared/parseCards'
 import { parseQcm } from '../../shared/qcm'
 import type { Card } from '../../shared/types'
+import { parseVideoCard, type VideoInfo } from '../../shared/video'
 
 function normalize(text: string) {
   return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -70,16 +71,26 @@ export function Deck() {
     )
   }
   const { deck, cards, sessions } = data
-  const weak = cards.filter((c) => c.progress.mastery < 40).length
-  const qcmCount = cards.filter((c) => parseQcm(c.term, c.definition) !== null).length
+  const videoEntries: { card: Card; video: VideoInfo }[] = []
+  const regularCards: Card[] = []
+  for (const card of cards) {
+    const video = parseVideoCard(card)
+    if (video) videoEntries.push({ card, video })
+    else regularCards.push(card)
+  }
+  const weak = regularCards.filter((c) => c.progress.mastery < 40).length
+  const qcmCount = regularCards.filter((c) => parseQcm(c.term, c.definition) !== null).length
   const mistakeCount = mistakesData?.items.length ?? 0
   const tiles = [
-    ...baseModes.map((m) => ({ key: m.key, label: m.label, detail: m.detail, icon: m.icon, disabled: cards.length < m.min, hint: `Needs at least ${m.min} ${m.min === 1 ? 'card' : 'cards'}` })),
+    ...baseModes.map((m) => ({ key: m.key, label: m.label, detail: m.detail, icon: m.icon, disabled: regularCards.length < m.min, hint: `Needs at least ${m.min} ${m.min === 1 ? 'card' : 'cards'}` })),
     ...(qcmCount > 0 ? [{ key: 'qcm', label: 'QCM', detail: `${qcmCount} questions, answers A to D`, icon: ListChecks, disabled: false, hint: '' }] : []),
     ...(mistakeCount > 0 ? [{ key: 'fix', label: 'Fix my mistakes', detail: `${mistakeCount} to review with the card that explains`, icon: Wrench, disabled: false, hint: '' }] : []),
   ]
   const needle = normalize(query.trim())
-  const shown = needle ? cards.filter((c) => normalize(c.term).includes(needle) || normalize(c.definition).includes(needle)) : cards
+  const shown = needle ? regularCards.filter((c) => normalize(c.term).includes(needle) || normalize(c.definition).includes(needle)) : regularCards
+  const videosShown = needle
+    ? videoEntries.filter(({ card, video }) => normalize(`${video.title} ${video.description} ${card.term} ${card.definition}`).includes(needle))
+    : videoEntries
 
   return (
     <div>
@@ -98,7 +109,8 @@ export function Deck() {
             <h1 className="text-[28px] font-bold tracking-[-0.02em]">{deck.title}</h1>
             {deck.description && <p className="mt-1 max-w-xl text-[14.5px] text-muted">{deck.description}</p>}
             <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-faint">
-              <span>{deck.cardCount} cards</span>
+              <span>{regularCards.length} cards</span>
+              {videoEntries.length > 0 && <span>{videoEntries.length} videos</span>}
               <span>{deck.mastered} mastered</span>
               {weak > 0 && <span className="text-warning">{weak} still learning</span>}
               {deck.lastStudiedAt && <span>Studied {relativeTime(deck.lastStudiedAt)}</span>}
@@ -128,6 +140,50 @@ export function Deck() {
         </div>
       </header>
 
+      {videosShown.length > 0 && (
+        <section className="mt-8" aria-labelledby="deck-videos">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="deck-videos" className="text-[14px] font-semibold text-muted">
+              Videos{needle ? ` (${videosShown.length} of ${videoEntries.length})` : ''}
+            </h2>
+            <span className="text-[12.5px] text-faint">Previews open on YouTube</span>
+          </div>
+          <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {videosShown.map(({ card, video }) => (
+              <a
+                key={card.id}
+                href={video.url}
+                target="_blank"
+                rel="noreferrer"
+                className="group overflow-hidden rounded-card bg-surface shadow-card transition-[box-shadow,transform] hover:-translate-y-0.5 hover:shadow-pop"
+              >
+                <span className="relative block aspect-video overflow-hidden bg-surface-2">
+                  <img
+                    src={video.thumbnail}
+                    alt=""
+                    loading="lazy"
+                    className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
+                  <span className="absolute inset-0 grid place-items-center bg-black/25 transition-colors group-hover:bg-black/35">
+                    <span className="round grid size-12 place-items-center rounded-full bg-surface/95 text-accent shadow-pop transition-transform group-hover:scale-105">
+                      <Play className="ml-0.5 size-5 fill-current" />
+                    </span>
+                  </span>
+                </span>
+                <span className="block p-4">
+                  <span className="line-clamp-2 block text-[14.5px] font-semibold leading-snug">{video.title}</span>
+                  {video.description && <span className="mt-1.5 line-clamp-2 block text-[12.5px] leading-relaxed text-muted">{video.description}</span>}
+                  <span className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-accent">
+                    Watch on YouTube
+                    <ExternalLink className="size-3.5" />
+                  </span>
+                </span>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
       <div className={cx('mt-8 grid gap-3', tiles.length <= 3 ? 'sm:grid-cols-3' : tiles.length === 4 ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-2 lg:grid-cols-3')}>
         {tiles.map(({ key, label, detail, icon: Icon, disabled, hint }) => (
           <button
@@ -150,7 +206,7 @@ export function Deck() {
 
       <div className="mt-10 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-[14px] font-semibold text-muted">
-          Cards{needle ? ` (${shown.length} of ${cards.length})` : ''}
+          Cards{needle ? ` (${shown.length} of ${regularCards.length})` : ''}
         </h2>
         <div className="flex items-center gap-3">
           {cards.length > 0 && (
@@ -174,7 +230,7 @@ export function Deck() {
             className={cx('group grid grid-cols-[1fr_1fr_auto] items-center gap-4 rounded-card bg-surface px-5 py-3.5 shadow-card', focusCard === card.id && 'ring-2 ring-accent ring-offset-2 ring-offset-bg')}
           >
             <div className="flex items-start gap-4">
-              <span className="w-6 shrink-0 pt-0.5 text-[12px] tabular-nums text-faint">{cards.indexOf(card) + 1}</span>
+              <span className="w-6 shrink-0 pt-0.5 text-[12px] tabular-nums text-faint">{regularCards.indexOf(card) + 1}</span>
               <div className="min-w-0">
                 <p className="text-[15px] font-medium leading-snug">
                   <MathText text={card.term} />
@@ -214,7 +270,7 @@ export function Deck() {
             </div>
           </li>
         ))}
-        {cards.length === 0 && (
+        {regularCards.length === 0 && (
           <li className="rounded-card border-2 border-dashed border-line-strong py-12 text-center">
             <p className="text-[15px] font-medium">No cards yet</p>
             <Button variant="primary" className="mt-4" onClick={() => setAdding(true)}>
@@ -223,8 +279,10 @@ export function Deck() {
             </Button>
           </li>
         )}
-        {cards.length > 0 && shown.length === 0 && (
-          <li className="rounded-card border-2 border-dashed border-line-strong py-10 text-center text-[14px] text-muted">No cards match your search.</li>
+        {regularCards.length > 0 && shown.length === 0 && (
+          <li className="rounded-card border-2 border-dashed border-line-strong py-10 text-center text-[14px] text-muted">
+            {needle && videosShown.length > 0 ? 'No other cards match your search.' : 'No cards match your search.'}
+          </li>
         )}
       </ul>
       <input
