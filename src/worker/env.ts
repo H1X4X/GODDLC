@@ -10,6 +10,10 @@ export interface Env {
   FREEBUFF_CLIENT_ID?: string
   FREEBUFF_ISSUER?: string
   APP_ORIGIN?: string
+  // Study assistant (BytePlus ModelArk chat completions, OpenAI-compatible).
+  ARK_API_KEY?: string
+  ARK_MODEL?: string
+  ARK_BASE_URL?: string
 }
 
 export type Variables = {

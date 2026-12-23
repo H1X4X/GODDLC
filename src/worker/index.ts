@@ -4,6 +4,7 @@ import { authMode, getAuth, requireUser } from './auth'
 import { requireDb } from './db'
 import type { AppContext, Env } from './env'
 import { account } from './routes/account'
+import { assistant } from './routes/assistant'
 import { decks } from './routes/decks'
 
 const app = new Hono<AppContext>()
@@ -18,6 +19,7 @@ const api = new Hono<AppContext>()
 api.use('*', requireUser, requireDb)
 api.route('/', account)
 api.route('/decks', decks)
+api.route('/decks', assistant)
 app.route('/api', api)
 
 app.onError((error, c) => {

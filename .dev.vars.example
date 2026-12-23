@@ -5,3 +5,10 @@
 FREEBUFF_CLIENT_ID=
 FREEBUFF_ISSUER=https://freebuff.com/oidc
 APP_ORIGIN=http://localhost:5173
+
+# AI study assistant (BytePlus ModelArk, OpenAI-compatible chat completions).
+# ARK_MODEL is the model or endpoint ID from the ModelArk console.
+ARK_API_KEY=
+ARK_MODEL=
+# Optional. Defaults to https://ark.volces.com/api/v3
+ARK_BASE_URL=

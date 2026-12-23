@@ -46,6 +46,25 @@ restore or clear them.
 - `src/styles.css` holds the design tokens. Everything rounded is a squircle
   via `corner-shape`; true circles use the `round` class.
 
+## AI study assistant
+
+Each deck page has an **Ask AI** button. The assistant answers questions
+about the deck in the language of the question, with the deck cards as
+context (the most relevant cards are chosen for each question). Math is asked
+in the same plain notation as the cards, so formulas render with `MathText`.
+
+It uses an OpenAI-compatible chat completions API (BytePlus ModelArk by
+default). Set these server variables in `.dev.vars` for local development or
+in the site environment on deploy:
+
+- `ARK_API_KEY`: API key from the ModelArk console.
+- `ARK_MODEL`: model or endpoint ID to use.
+- `ARK_BASE_URL` (optional): defaults to `https://ark.volces.com/api/v3`.
+
+Without the key the panel opens and shows a short setup message; nothing
+else in the app depends on it. The key stays on the server in
+`src/worker/assistant.ts`; the route is `POST /api/decks/:id/assistant`.
+
 ## Security notes
 
 Every `/api/*` route requires a signed-in user and scopes queries by

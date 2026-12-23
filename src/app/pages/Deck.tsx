@@ -1,7 +1,8 @@
-import { ArrowLeft, Brain, Check, Image as ImageIcon, Layers, MoreHorizontal, Pencil, Plus, Search, Shuffle, Trash2, X } from 'lucide-react'
+import { ArrowLeft, Bot, Brain, Check, Image as ImageIcon, Layers, MoreHorizontal, Pencil, Plus, Search, Shuffle, Trash2, X } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
+import { AssistantPanel } from '../components/AssistantPanel'
 import { MathText } from '../components/MathText'
 import { ProgressRing } from '../components/DeckCard'
 import { Button, ConfirmDialog, Dialog, Field, Input, Menu, Spinner, Textarea, useFieldId, useToast } from '../components/ui'
@@ -32,6 +33,7 @@ export function Deck() {
   const [deleting, setDeleting] = useState(false)
   const [editingCard, setEditingCard] = useState<Card | null>(null)
   const [deletingCard, setDeletingCard] = useState<Card | null>(null)
+  const [asking, setAsking] = useState(false)
   const [query, setQuery] = useState('')
 
   const remove = useApiMutation(() => api(`/decks/${id}`, { method: 'DELETE' }), ['decks', 'stats', 'me'], { onSuccess: () => navigate('/') })
@@ -82,6 +84,10 @@ export function Deck() {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <Button onClick={() => setAsking(true)}>
+            <Bot />
+            Ask AI
+          </Button>
           <Button onClick={() => setAdding(true)}>
             <Plus />
             Add cards
@@ -218,6 +224,7 @@ export function Deck() {
         title="Delete this card?"
         description="The card and its progress are removed. You cannot undo this."
       />
+      <AssistantPanel open={asking} onClose={() => setAsking(false)} deckId={deck.id} deckTitle={deck.title} cardCount={cards.length} />
       <AddCardsDialog open={adding} onClose={() => setAdding(false)} deckId={deck.id} />
       <EditDeckDialog open={editing} onClose={() => setEditing(false)} deckId={deck.id} title={deck.title} description={deck.description ?? ''} />
       <EditCardDialog card={editingCard} deckId={deck.id} onClose={() => setEditingCard(null)} />
