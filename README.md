@@ -19,7 +19,7 @@ The product name is `BRAND` in `src/shared/types.ts`; change it once.
 ```sh
 bun install
 bun run dev        # http://localhost:5173 with local D1 and R2 (Miniflare)
-bun run build      # dist/client (assets) + dist/parcoeur/index.js (Worker)
+bun run build      # dist/client (assets) + dist/goddlc/index.js (Worker)
 ```
 
 A fresh workspace is seeded with the starter course decks and some history;

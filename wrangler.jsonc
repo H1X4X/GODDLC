@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "parcoeur",
+  "name": "goddlc",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-09-29",
   "assets": {
@@ -10,8 +10,8 @@
   },
   // Local development bindings. The deployed site binds the real DB and FILES.
   "d1_databases": [
-    { "binding": "DB", "database_name": "parcoeur", "database_id": "00000000-0000-0000-0000-000000000000" }
+    { "binding": "DB", "database_name": "goddlc", "database_id": "00000000-0000-0000-0000-000000000000" }
   ],
-  "r2_buckets": [{ "binding": "FILES", "bucket_name": "parcoeur-files" }],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "goddlc-files" }],
   "observability": { "enabled": true }
 }
