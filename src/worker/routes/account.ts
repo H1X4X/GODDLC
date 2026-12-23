@@ -18,14 +18,11 @@ account.get('/me', async (c) => {
   const db = c.get('db')
   let row = await db.prepare(`SELECT seeded_at FROM users WHERE owner_sub = ?`).bind(user.sub).first<{ seeded_at: number | null }>()
   if (!row) {
-    if (await adoptLegacyWorkspace(db, user.sub)) {
-      // Keep the adopted workspace's seeded state (and never seed twice).
-      await db.prepare(`INSERT OR IGNORE INTO users (owner_sub, seeded_at, created_at) VALUES (?, NULL, ?)`).bind(user.sub, now()).run()
-    } else {
-      await db.prepare(`INSERT INTO users (owner_sub, created_at) VALUES (?, ?)`).bind(user.sub, now()).run()
-      // First visit: furnish the library with sample decks and some history.
-      await seedUser(db, user.sub)
-    }
+    const adopted = await adoptLegacyWorkspace(db, user.sub)
+    // INSERT OR IGNORE makes concurrent first visits safe: only the request
+    // that actually created the workspace row seeds it.
+    const inserted = await db.prepare(`INSERT OR IGNORE INTO users (owner_sub, seeded_at, created_at) VALUES (?, NULL, ?)`).bind(user.sub, now()).run()
+    if (!adopted && inserted.meta.changes > 0) await seedUser(db, user.sub)
     row = await db.prepare(`SELECT seeded_at FROM users WHERE owner_sub = ?`).bind(user.sub).first<{ seeded_at: number | null }>()
   }
   const body: Me = {
