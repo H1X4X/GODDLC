@@ -1,8 +1,11 @@
 # Copy to .dev.vars for local development.
 
-# AI study assistant (BytePlus ModelArk, OpenAI-compatible chat completions).
-# ARK_MODEL is the model or endpoint ID from the ModelArk console.
-ARK_API_KEY=
-ARK_MODEL=
-# Optional. Defaults to https://ark.volces.com/api/v3
-ARK_BASE_URL=
+# AI study assistant. Works out of the box through a keyless provider chain
+# (Kilo Gateway, OVHcloud AI Endpoints, Free.ai, Pollinations). Optionally set
+# ModelArk, or a custom OpenAI-compatible provider, to override it.
+# ARK_API_KEY=
+# ARK_MODEL=
+# ARK_BASE_URL=https://ark.volces.com/api/v3
+# AI_BASE_URL=
+# AI_MODEL=
+# AI_API_KEY=

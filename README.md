@@ -82,17 +82,21 @@ about the deck in the language of the question, with the deck cards as
 context (the most relevant cards are chosen for each question). Math is asked
 in the same plain notation as the cards, so formulas render with `MathText`.
 
-It uses an OpenAI-compatible chat completions API (BytePlus ModelArk by
-default). Set these server variables in `.dev.vars` for local development or
-in the deployed environment:
+It works out of the box through a chain of keyless OpenAI-compatible public
+endpoints (Kilo Gateway, OVHcloud AI Endpoints, Free.ai and Pollinations), tried
+in order until one answers. The browser calls those public endpoints directly
+so each visitor has their own per-IP quota; the Worker route stays as a
+fallback. To use BytePlus ModelArk, or a custom OpenAI-compatible provider,
+instead, set these server variables in `.dev.vars` for local development or in
+the deployed environment:
 
-- `ARK_API_KEY`: API key from the ModelArk console.
-- `ARK_MODEL`: model or endpoint ID to use.
-- `ARK_BASE_URL` (optional): defaults to `https://ark.volces.com/api/v3`.
+- `ARK_API_KEY` + `ARK_MODEL`: use ModelArk only (with optional `ARK_BASE_URL`,
+  default `https://ark.volces.com/api/v3`).
+- `AI_BASE_URL` / `AI_MODEL` / `AI_API_KEY` (optional): use one custom
+  OpenAI-compatible chat completions endpoint instead of the keyless chain.
 
-Without the key the panel opens and shows a short setup message; nothing
-else in the app depends on it. The key stays on the server in
-`src/worker/assistant.ts`; the route is `POST /api/decks/:id/assistant`.
+Provider keys, if any, stay on the server in `src/worker/assistant.ts`; the
+route is `POST /api/decks/:id/assistant` and is rate-limited per IP.
 
 ## Security notes
 

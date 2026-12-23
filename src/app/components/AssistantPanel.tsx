@@ -1,19 +1,37 @@
 import { Send, Sparkles } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
+import type { Card } from '../../shared/types'
 import { api } from '../lib/api'
+import { askAssistantInBrowser } from '../lib/assistantClient'
 import { MathText } from './MathText'
 import { Button, Dialog, Textarea } from './ui'
 
-// "Ask AI" panel on a deck page. The server sends the question to the AI
-// service together with the deck cards; this component only keeps the chat
-// on screen while the page is open.
+// "Ask AI" panel on a deck page. The browser sends the question to the AI
+// service together with the deck cards (or falls back to the server route when
+// a key is configured there); this component only keeps the chat on screen
+// while the page is open.
 
 type Msg = { role: 'user' | 'assistant'; content: string }
 
 const IDEAS = ['Explique-moi ce chapitre simplement.', 'Donne-moi un exemple concret.', 'Quelles erreurs éviter à l’examen ?']
 
-export function AssistantPanel({ open, onClose, deckId, deckTitle, cardCount }: { open: boolean; onClose: () => void; deckId: string; deckTitle: string; cardCount: number }) {
+export function AssistantPanel({
+  open,
+  onClose,
+  deckId,
+  deckTitle,
+  deckDescription,
+  cards,
+}: {
+  open: boolean
+  onClose: () => void
+  deckId: string
+  deckTitle: string
+  deckDescription: string | null
+  cards: Card[]
+}) {
+  const cardCount = cards.length
   const [messages, setMessages] = useState<Msg[]>([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
@@ -34,10 +52,27 @@ export function AssistantPanel({ open, onClose, deckId, deckTitle, cardCount }: 
     setMessages(next)
     setBusy(true)
     try {
-      const result = await api<{ answer: string }>(`/decks/${deckId}/assistant`, { method: 'POST', json: { question, history: next.slice(0, -1) } })
-      setMessages([...next, { role: 'assistant', content: result.answer }])
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'The assistant did not answer. Try again.')
+      try {
+        const answer = await askAssistantInBrowser({
+          deckTitle,
+          deckDescription,
+          cards,
+          question,
+          history: next.slice(0, -1),
+        })
+        setMessages([...next, { role: 'assistant', content: answer }])
+      } catch (browserError) {
+        // Fallback to the server route: it handles configured providers
+        // (ModelArk/custom keys) and can also answer when the browser's direct
+        // calls were all rate-limited.
+        try {
+          const result = await api<{ answer: string }>(`/decks/${deckId}/assistant`, { method: 'POST', json: { question, history: next.slice(0, -1) } })
+          setMessages([...next, { role: 'assistant', content: result.answer }])
+        } catch (serverError) {
+          const error = serverError instanceof Error ? serverError : browserError
+          setError(error instanceof Error ? error.message : 'The assistant did not answer. Try again.')
+        }
+      }
     } finally {
       setBusy(false)
     }

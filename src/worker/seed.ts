@@ -28,6 +28,8 @@ export const decks: { title: string; description: string; cards: [string, string
       ["Méthode type examen — u_{n+1} = √(u_n + 6)", "1) Récurrence : 0 < u_0 < 3 ; si 0 < u_n < 3 alors 0 < √(u_n + 6) < 3. 2) u_{n+1} − u_n = (u_n + 6 − u_n²)/(√(u_n + 6) + u_n) > 0 car x² − x − 6 < 0 sur ]−2, 3[. 3) Croissante et majorée : elle converge. 4) ℓ = √(ℓ + 6) → ℓ = 3."],
       ["Vidéo — Les suites numériques", "Cours et exercices (Simon Semaan) : https://www.youtube.com/watch?v=5Kzf8sKrodI"],
       ["Vidéo — Suite récurrente, suite auxiliaire", "Étude d'une suite récurrente, niveau L1 (Les maths par l'exemple) : https://www.youtube.com/watch?v=DBWOmpfh3Sg"],
+      ["Vidéo — Suites numériques : limites et convergence", "Cours d'analyse L1 (Phassyl – Maths & Physique à l'université) : https://www.youtube.com/watch?v=8SaU79Zl3r4"],
+      ["Vidéo — Théorèmes de convergence des suites", "Suites, partie 4 : théorèmes de convergence (Exo7Math) : https://www.youtube.com/watch?v=0W5KVpj769E"],
     ],
   },
   {
@@ -61,6 +63,8 @@ export const decks: { title: string; description: string; cards: [string, string
       ['Dérivées usuelles', "(x^n)′ = n x^{n−1} ; (√x)′ = 1/(2√x) ; (e^x)′ = e^x ; (ln x)′ = 1/x ; (sin x)′ = cos x ; (cos x)′ = −sin x ; (tan x)′ = 1 + tan²x."],
       ["Vidéo — Limites, continuité et TVI", "Cours vidéo (Maths-et-Applications) : https://www.youtube.com/watch?v=ACuKml7PXDg"],
       ["Vidéo — Dérivabilité et convexité", "Cours vidéo niveau Maths Sup / Prépa (Optimal Sup-Spé) : https://www.youtube.com/watch?v=xTd2XNUfS5A"],
+      ["Vidéo — Théorème de Rolle", "Démonstration du théorème de Rolle (Øljen – Les maths en finesse) : https://www.youtube.com/watch?v=XIPkjJQBCho"],
+      ["Vidéo — Théorème des accroissements finis", "Démonstration du TAF (Øljen – Les maths en finesse) : https://www.youtube.com/watch?v=u3pY1CICkBA"],
     ],
   },
   {
@@ -88,6 +92,8 @@ export const decks: { title: string; description: string; cards: [string, string
       ['DL et parité', "Si f admet un DL en 0 : si f est paire, seuls les monômes de degré pair apparaissent ; si f est impaire, seuls les degrés impairs."],
       ['Utiliser un DL pour lever une indétermination', "On remplace chaque fonction par son DL, on développe et on simplifie le quotient. Exemple : (sin x − x)/x³ → −1/6 quand x → 0."],
       ["Vidéo — Formule de Taylor-Young et DL", "Introduction aux développements limités (Øljen – Les maths en finesse) : https://www.youtube.com/watch?v=yHflvAua-U0"],
+      ["Vidéo — Développements limités : la méthode", "Cours d'analyse L1 (Phassyl – Maths & Physique à l'université) : https://www.youtube.com/watch?v=94GPf_rtSd4"],
+      ["Vidéo — Formulaire des développements limités", "Les DL usuels et formules de Taylor (Øljen – Les maths en finesse) : https://www.youtube.com/watch?v=W4UGfczL1Ww"],
     ],
   },
   {
@@ -109,6 +115,7 @@ export const decks: { title: string; description: string; cards: [string, string
       ["Méthode d'étude complète", "Domaine, réduction, asymptotes, signe de x′ et y′, tableau de variations conjointes, points à tangente horizontale ou verticale, points singuliers, intersections avec les axes, tracé."],
       ["Vidéo — Courbes paramétrées : bases", "Courbes, partie 1 (Exo7Math) : https://www.youtube.com/watch?v=QV-567w4zBg"],
       ["Vidéo — Courbes paramétrées : tangentes", "Courbes, partie 2 : tangentes (Exo7Math) : https://www.youtube.com/watch?v=zcZCMAaNmKc"],
+      ["Vidéo — Courbes paramétrées : points singuliers et branches infinies", "Courbes, partie 3 (Exo7Math) : https://www.youtube.com/watch?v=X1N4CAVeHZI"],
     ],
   },
   {
@@ -142,6 +149,8 @@ export const decks: { title: string; description: string; cards: [string, string
       ['Exemple : parallélogramme ABCD', "ABCD est un parallélogramme ⇔ →AB = →DC ⇔ z_B − z_A = z_C − z_D ⇔ z_C = z_B + z_D − z_A."],
       ['Vidéo — Cours sur les nombres complexes', "Cours complet (Yvan Monka) : https://www.youtube.com/watch?v=ABo2m52oEYw"],
       ['Vidéo — Complexes et transformations du plan', "Nombres complexes et transformations : https://www.youtube.com/watch?v=9dEgr0Hn1Uc"],
+      ['Vidéo — Équations du second degré dans C', "Résoudre une équation du second degré dans ℂ (Yvan Monka) : https://www.youtube.com/watch?v=KCnorHy5FE4"],
+      ['Vidéo — Similitudes et nombres complexes', "Nombres complexes : similitudes, cas particuliers (Clément Dunand) : https://www.youtube.com/watch?v=0ZrFyhmHrv0"],
     ],
   },
   {
@@ -175,6 +184,8 @@ export const decks: { title: string; description: string; cards: [string, string
       ['PPCM de deux polynômes', "A ∨ B est le multiple commun unitaire de plus petit degré. Si pgcd(A, B) = 1, alors ppcm(A, B) = AB."],
       ['Vidéo — Arithmétique des polynômes', "Polynômes, partie 2 : division euclidienne, pgcd, Bézout (Exo7Math) : https://www.youtube.com/watch?v=CnMrf9aW-LU"],
       ['Vidéo — Fractions rationnelles', "Polynômes, partie 4 : fractions rationnelles (Exo7Math) : https://www.youtube.com/watch?v=wf-eEQPBX0Y"],
+      ['Vidéo — Division euclidienne des polynômes', "Division euclidienne d'un polynôme par un polynôme (KhanAcademyFrancophone) : https://www.youtube.com/watch?v=6Nd3qxO0xGE"],
+      ['Vidéo — Décomposition en éléments simples', "Décomposition en éléments simples, cours MPSI/PCSI (TugMaths) : https://www.youtube.com/watch?v=EcEzTAX8zw8"],
     ],
   },
   {
@@ -199,6 +210,7 @@ export const decks: { title: string; description: string; cards: [string, string
       ['Parties orthogonales', "M ⊥ N si X ⊥ Y pour tout X ∈ M et Y ∈ N. Si un vecteur est orthogonal à u_1, …, u_r, il est orthogonal à toute combinaison linéaire de ces vecteurs."],
       ['Vidéo — Espaces euclidiens et Cauchy-Schwarz', "Cours vidéo (Maths avec Ammar) : https://www.youtube.com/watch?v=Bl8do1HtEyU"],
       ['Vidéo — Orthonormalisation de Gram-Schmidt', "Procédé de Gram-Schmidt (Øljen – Les maths en finesse) : https://www.youtube.com/watch?v=TeIZSCzyDjA"],
+      ['Vidéo — Produit scalaire et norme', "Espaces euclidiens, partie 1 : produit scalaire et norme associée (E-Learning Maths) : https://www.youtube.com/watch?v=lYECtdjycpg"],
     ],
   },
   {
@@ -234,6 +246,9 @@ export const decks: { title: string; description: string; cards: [string, string
       ["TD1 Ex7 — Deux rotations de même angle : R ∘ R′ = R′ ∘ R ?", "Non en général. Deux rotations de même angle et de centres différents ne commutent pas."],
       ["TD1 Ex7 — S est une similitude indirecte : S² est-elle une similitude ?", "Oui. La composée de deux similitudes indirectes est une similitude directe, de rapport k² si S a pour rapport k."],
       ["Vidéo — Complexes et transformations du plan", "Nombres complexes et transformations : https://www.youtube.com/watch?v=9dEgr0Hn1Uc"],
+      ["Vidéo — Cours sur les nombres complexes", "Cours complet (Yvan Monka) : https://www.youtube.com/watch?v=ABo2m52oEYw"],
+      ["Vidéo — Équations du second degré dans C", "Résoudre une équation du second degré dans ℂ (Yvan Monka) : https://www.youtube.com/watch?v=KCnorHy5FE4"],
+      ["Vidéo — Similitudes et nombres complexes", "Nombres complexes : similitudes, cas particuliers (Clément Dunand) : https://www.youtube.com/watch?v=0ZrFyhmHrv0"],
     ],
   },
   {
@@ -262,6 +277,8 @@ export const decks: { title: string; description: string; cards: [string, string
       ["TD2 Ex6 — Décomposer X²/((X³+X)(X²+4)) dans R(X)", "X²/((X³+X)(X²+4)) = X/((X²+1)(X²+4)). La fonction est impaire : F = X/(3(X²+1)) − X/(3(X²+4))."],
       ["TD2 Ex6 — Décomposer (X³+1)/((X²+1)(X²+X+1)) dans R(X)", "F = (−X−1)/(X²+1) + (2X+2)/(X²+X+1)."],
       ["Vidéo — Fractions rationnelles", "Polynômes, partie 4 : fractions rationnelles (Exo7Math) : https://www.youtube.com/watch?v=wf-eEQPBX0Y"],
+      ["Vidéo — Arithmétique des polynômes", "Polynômes, partie 2 : division euclidienne, pgcd, Bézout (Exo7Math) : https://www.youtube.com/watch?v=CnMrf9aW-LU"],
+      ["Vidéo — Décomposition en éléments simples", "Décomposition en éléments simples, cours MPSI/PCSI (TugMaths) : https://www.youtube.com/watch?v=EcEzTAX8zw8"],
     ],
   },
   {
@@ -296,6 +313,7 @@ export const decks: { title: string; description: string; cards: [string, string
       ["TD-A Ex7 — Gram-Schmidt de B₃ = {(1,−2,2), (1,0,−1), (5,3,1)}", "Résultat : (1,−2,2)/3 ; (10,−2,−7)/(3√17) ; (2,3,2)/√17."],
       ["Vidéo — Orthonormalisation de Gram-Schmidt", "Procédé de Gram-Schmidt (Øljen – Les maths en finesse) : https://www.youtube.com/watch?v=TeIZSCzyDjA"],
       ["Vidéo — Espaces euclidiens et Cauchy-Schwarz", "Cours vidéo (Maths avec Ammar) : https://www.youtube.com/watch?v=Bl8do1HtEyU"],
+      ["Vidéo — Produit scalaire et norme", "Espaces euclidiens, partie 1 : produit scalaire et norme associée (E-Learning Maths) : https://www.youtube.com/watch?v=lYECtdjycpg"],
     ],
   },
   {
@@ -324,6 +342,11 @@ export const decks: { title: string; description: string; cards: [string, string
       ["QCM — Point stationnaire de (x(t), y(t)) en t₀ si … — A) x′(t₀) = 0 seulement | B) y′(t₀) = 0 seulement | C) x′(t₀) = y′(t₀) = 0 | D) x(t₀) = y(t₀) = 0", "x′(t₀) = y′(t₀) = 0 — On étudie alors un DL de M(t) au voisinage de t₀. (réponse C)"],
       ["QCM — y(t)/x(t) → a et y(t) − a x(t) → b. La droite y = ax + b est … — A) une tangente | B) une asymptote | C) une directrice | D) un axe de symétrie", "Une asymptote — Oblique si a ≠ 0, horizontale si a = 0. (réponse B)"],
       ["QCM — lim_{x→+∞} (x − ln(1 + x²)) — A) 0 | B) +∞ | C) −∞ | D) 1", "+∞ — x l'emporte sur ln(1 + x²) en +∞. (réponse B)"],
+      ["Vidéo — QCM : réviser les suites numériques", "30 QCM sur les suites, révision du cours (Le Coin des Quiz) : https://www.youtube.com/watch?v=j_0gvBuE0Z0"],
+      ["Vidéo — Réviser les limites et la continuité", "Cours : limites, continuité, TVI, bijection (Maths-et-Applications) : https://www.youtube.com/watch?v=ACuKml7PXDg"],
+      ["Vidéo — Réviser les développements limités", "Développements limités : comprendre et maîtriser la méthode (Phassyl) : https://www.youtube.com/watch?v=94GPf_rtSd4"],
+      ["Vidéo — Réviser les courbes paramétrées : bases", "Courbes, partie 1 : notions de base (Exo7Math) : https://www.youtube.com/watch?v=QV-567w4zBg"],
+      ["Vidéo — Réviser les courbes paramétrées : points singuliers", "Courbes, partie 3 : points singuliers, branches infinies (Exo7Math) : https://www.youtube.com/watch?v=X1N4CAVeHZI"],
     ],
   },
   {
@@ -352,6 +375,11 @@ export const decks: { title: string; description: string; cards: [string, string
       ["QCM — Dans Gram-Schmidt, u_i = … — A) v′_i/‖v′_i‖ | B) v_i/‖v_i‖ | C) v_i − v′_i | D) v_i + u_1", "v′_i/‖v′_i‖ — On normalise le vecteur orthogonalisé. (réponse A)"],
       ["QCM — L'écart angulaire θ entre X et Y non nuls vérifie … — A) cos θ = ⟨X, Y⟩/(‖X‖‖Y‖) | B) cos θ = ‖X‖‖Y‖/⟨X, Y⟩ | C) cos θ = ⟨X, Y⟩ | D) sin θ = ⟨X, Y⟩", "cos θ = ⟨X, Y⟩/(‖X‖‖Y‖) — Avec θ ∈ [0, π]. (réponse A)"],
       ["QCM — Dans R³, la base canonique est … — A) orthogonale seulement | B) orthonormale | C) quelconque | D) liée", "Orthonormale — Ses vecteurs sont unitaires et deux à deux orthogonaux. (réponse B)"],
+      ["Vidéo — QCM : nombres complexes", "QCM corrigé sur les nombres complexes (Maths Clé en Main) : https://www.youtube.com/watch?v=Ji89_9ImZPs"],
+      ["Vidéo — Réviser les nombres complexes", "Cours complet sur les nombres complexes (Yvan Monka) : https://www.youtube.com/watch?v=ABo2m52oEYw"],
+      ["Vidéo — Réviser l'arithmétique des polynômes", "Polynômes, partie 2 : division euclidienne, pgcd, Bézout (Exo7Math) : https://www.youtube.com/watch?v=CnMrf9aW-LU"],
+      ["Vidéo — Réviser les fractions rationnelles", "Polynômes, partie 4 : fractions rationnelles (Exo7Math) : https://www.youtube.com/watch?v=wf-eEQPBX0Y"],
+      ["Vidéo — Réviser les espaces euclidiens", "Espaces euclidiens et inégalité de Cauchy-Schwarz (Maths avec Ammar) : https://www.youtube.com/watch?v=Bl8do1HtEyU"],
     ],
   },
   {
@@ -378,6 +406,13 @@ export const decks: { title: string; description: string; cards: [string, string
       ["Exercice — Calculer lim_{x→0} tan x / x", "tan x = sin x / cos x, donc tan x / x = (sin x / x)·(1/cos x) → 1·1 = 1."],
       ["Exercice — Équivalents en 0 de sin x, ln(1+x) et e^x − 1", "sin x ~ x, ln(1+x) ~ x et e^x − 1 ~ x quand x → 0."],
       ["Exercice — Calculer lim_{x→0} (1/x − 1/(e^x − 1))", "Mise au même dénominateur : (e^x − 1 − x)/(x(e^x − 1)). Le numérateur équivaut à x²/2 et le dénominateur à x², donc la limite vaut 1/2."],
+      ["Vidéo — Méthode : étudier une suite récurrente", "Comment étudier une suite récurrente ? (Bibmath) : https://www.youtube.com/watch?v=QbiDbn9nbjc"],
+      ["Vidéo — Suite récurrente et suite auxiliaire (exercice corrigé)", "Étude d'une suite récurrente, niveau L1 (Les maths par l'exemple) : https://www.youtube.com/watch?v=DBWOmpfh3Sg"],
+      ["Vidéo — Continuité et TVI : exercices corrigés", "Continuité : 2 exercices de khôlle corrigés, MPSI/PCSI (Téo VS la prépa) : https://www.youtube.com/watch?v=IdchTH9bGOs"],
+      ["Vidéo — Étude de fonction complète (exercice corrigé)", "Examen corrigé L1 : variations, bijection, étude de fonctions (Maths & Éco) : https://www.youtube.com/watch?v=Bw_UpqbMgZU"],
+      ["Vidéo — Développements limités : exercice corrigé", "Développements limités, exercice corrigé niveau Maths Sup (Optimal Sup-Spé) : https://www.youtube.com/watch?v=4Mx4l8RriLE"],
+      ["Vidéo — Développements limités : exercice Exo7", "Exercice 4 : développements limités (Exo7Math) : https://www.youtube.com/watch?v=HpQ-7NAmPFs"],
+      ["Vidéo — Courbes planes : exercice corrigé", "Exercice 3 : courbes planes (Exo7Math) : https://www.youtube.com/watch?v=cue85AzsR6Q"],
     ],
   },
   {
@@ -402,6 +437,11 @@ export const decks: { title: string; description: string; cards: [string, string
       ["Examen Ex3.4 — DL de h(x) = x g′(x) à l'ordre 3 en 0", "g′(x) = x − x² + o(x²), donc h(x) = x² − x³ + o(x³)."],
       ['Examen Ex3.5 — Calculer lim_{x→0} (g(x) − 1 − ½h(x))/x³', "g(x) − 1 − ½h(x) = (x²/2 − x³/3) − (x²/2 − x³/2) + o(x³) = x³/6 + o(x³). La limite vaut donc 1/6."],
       ['Examen Ex4 (bonus) — Points critiques et tangentes de x(t) = t³ − 3t², y(t) = t⁴ − 4t³', "x′(t) = 3t² − 6t = 3t(t − 2) et y′(t) = 4t³ − 12t² = 4t²(t − 3). Point stationnaire : t = 0. Tangente horizontale : t = 3 (y′ = 0, x′ ≠ 0). Tangente verticale : t = 2 (x′ = 0, y′ ≠ 0)."],
+      ["Vidéo — Examen : suite récurrente et suite auxiliaire", "Étude d'une suite récurrente, niveau L1 (Les maths par l'exemple) : https://www.youtube.com/watch?v=DBWOmpfh3Sg"],
+      ["Vidéo — Examen : méthode pour une suite récurrente", "Comment étudier une suite récurrente ? (Bibmath) : https://www.youtube.com/watch?v=QbiDbn9nbjc"],
+      ["Vidéo — Examen : étude de fonction complète", "Examen corrigé L1 : étude de fonctions, variations et bijection (Maths & Éco) : https://www.youtube.com/watch?v=Bw_UpqbMgZU"],
+      ["Vidéo — Examen : développements limités (exercice corrigé)", "Développements limités, exercice corrigé niveau Maths Sup (Optimal Sup-Spé) : https://www.youtube.com/watch?v=4Mx4l8RriLE"],
+      ["Vidéo — Examen : points singuliers et branches infinies", "Courbes, partie 3 : points singuliers, branches infinies (Exo7Math) : https://www.youtube.com/watch?v=X1N4CAVeHZI"],
     ],
   },
 ]

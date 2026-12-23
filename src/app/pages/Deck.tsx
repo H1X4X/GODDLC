@@ -247,7 +247,7 @@ export function Deck() {
         title="Delete this card?"
         description="The card and its progress are removed. You cannot undo this."
       />
-      <AssistantPanel open={asking} onClose={() => setAsking(false)} deckId={deck.id} deckTitle={deck.title} cardCount={cards.length} />
+      <AssistantPanel open={asking} onClose={() => setAsking(false)} deckId={deck.id} deckTitle={deck.title} deckDescription={deck.description} cards={cards} />
       <AddCardsDialog open={adding} onClose={() => setAdding(false)} deckId={deck.id} />
       <EditDeckDialog open={editing} onClose={() => setEditing(false)} deckId={deck.id} title={deck.title} description={deck.description ?? ''} />
       <EditCardDialog key={editingCard?.id ?? 'closed'} card={editingCard} deckId={deck.id} onClose={() => setEditingCard(null)} />

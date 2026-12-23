@@ -25,6 +25,7 @@ test('every seeded QCM card parses and points to an existing explaining card', (
   for (const deck of decks) {
     if (!deck.title.startsWith('QCM')) continue
     for (const [term, def] of deck.cards) {
+      if (term.startsWith('Vidéo')) continue
       const qcm = parseQcm(term, def)
       expect(qcm).not.toBeNull()
       expect(qcm!.options.length).toBe(4)
