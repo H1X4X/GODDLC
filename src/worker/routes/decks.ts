@@ -7,7 +7,7 @@ import type { SessionResult, StudyMode } from '../../shared/types'
 
 export const decks = new Hono<AppContext>()
 
-const MODES = new Set<StudyMode>(['flashcards', 'learn', 'match'])
+const MODES = new Set<StudyMode>(['flashcards', 'learn', 'match', 'qcm', 'fix'])
 const DAY = 86_400_000
 
 decks.get('/', async (c) => {
@@ -75,6 +75,7 @@ decks.delete('/:id', async (c) => {
   const deckId = c.req.param('id')
   const keys = await db.prepare(`SELECT image_key FROM cards WHERE owner_sub = ? AND deck_id = ? AND image_key IS NOT NULL`).bind(owner, deckId).all<{ image_key: string }>()
   await db.batch([
+    db.prepare(`DELETE FROM mistakes WHERE owner_sub = ? AND deck_id = ?`).bind(owner, deckId),
     db.prepare(`DELETE FROM sessions WHERE owner_sub = ? AND deck_id = ?`).bind(owner, deckId),
     db.prepare(`DELETE FROM card_progress WHERE owner_sub = ? AND deck_id = ?`).bind(owner, deckId),
     db.prepare(`DELETE FROM cards WHERE owner_sub = ? AND deck_id = ?`).bind(owner, deckId),
@@ -135,6 +136,7 @@ decks.delete('/:id/cards/:cardId', async (c) => {
   const existing = await db.prepare(`SELECT image_key FROM cards WHERE owner_sub = ? AND id = ?`).bind(owner, cardId).first<{ image_key: string | null }>()
   if (!existing) return c.json({ error: 'Not found.' }, 404)
   await db.batch([
+    db.prepare(`DELETE FROM mistakes WHERE owner_sub = ? AND card_id = ?`).bind(owner, cardId),
     db.prepare(`DELETE FROM card_progress WHERE owner_sub = ? AND card_id = ?`).bind(owner, cardId),
     db.prepare(`DELETE FROM cards WHERE owner_sub = ? AND id = ?`).bind(owner, cardId),
   ])

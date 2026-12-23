@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import type { Card, Deck, Me, Session, SessionResult, Stats, StudyMode } from '../../shared/types'
+import type { Card, Deck, Me, Mistake, Session, SessionResult, Stats, StudyMode } from '../../shared/types'
 
 export class ApiError extends Error {
   constructor(
@@ -44,6 +44,8 @@ export const useDeck = (id: string | undefined) =>
     enabled: Boolean(id),
   })
 export const useStats = () => useQuery({ queryKey: ['stats'], queryFn: () => api<Stats>('/stats') })
+export const useMistakes = (deckId: string | undefined) =>
+  useQuery({ queryKey: ['mistakes', deckId], queryFn: () => api<{ items: Mistake[] }>(`/decks/${deckId}/mistakes`), enabled: Boolean(deckId) })
 
 export function useInvalidate() {
   const client = useQueryClient()
@@ -59,6 +61,12 @@ export function useApiMutation<TInput, TResult>(run: (input: TInput) => Promise<
       options?.onSuccess?.(result, input)
     },
   })
+}
+
+export type MistakeResult = { cardId: string; correct: boolean; chosen?: string }
+
+export function saveMistakes(deckId: string, results: MistakeResult[]) {
+  return api<{ kept: number; cleared: number }>(`/decks/${deckId}/mistakes`, { method: 'POST', json: { results } })
 }
 
 export function recordSession(deckId: string, mode: StudyMode, results: SessionResult[], durationMs: number) {

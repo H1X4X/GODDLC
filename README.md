@@ -46,6 +46,20 @@ restore or clear them.
 - `src/styles.css` holds the design tokens. Everything rounded is a squircle
   via `corner-shape`; true circles use the `round` class.
 
+## QCM and Fix my mistakes
+
+Decks with QCM cards get a **QCM** study mode: real A–D questions (see
+`src/shared/qcm.ts` for the card format). When a round ends, wrong answers are
+saved in the `mistakes` table, with the wrong option the student picked. Those
+questions then appear under **Fix my mistakes** on the deck page: answer each
+missed question again, read the explanation, and open the course card that
+explains it (the link scrolls to that card and highlights it). A right answer
+removes the mistake; a wrong answer keeps it.
+
+The starter QCM cards map to the exact course card in
+`src/shared/qcmSources.ts`; other QCM cards fall back to keyword matching in
+`src/worker/mistakes.ts`. Routes: `GET/POST /api/decks/:id/mistakes`.
+
 ## AI study assistant
 
 Each deck page has an **Ask AI** button. The assistant answers questions

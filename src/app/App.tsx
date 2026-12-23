@@ -5,10 +5,12 @@ import { Shell } from './components/Shell'
 import { Spinner, ToastProvider } from './components/ui'
 import { ApiError, useMe } from './lib/api'
 import { Deck } from './pages/Deck'
+import { FixMistakes } from './pages/FixMistakes'
 import { Flashcards } from './pages/Flashcards'
 import { Learn } from './pages/Learn'
 import { Library } from './pages/Library'
 import { Match } from './pages/Match'
+import { Qcm } from './pages/Qcm'
 import { Settings } from './pages/Settings'
 import { SetupNeeded, SignIn } from './pages/SignIn'
 import { StatsPage } from './pages/Stats'
@@ -37,6 +39,8 @@ function Gate() {
       <Route path="decks/:id/flashcards" element={<Flashcards />} />
       <Route path="decks/:id/learn" element={<Learn />} />
       <Route path="decks/:id/match" element={<Match />} />
+      <Route path="decks/:id/qcm" element={<Qcm />} />
+      <Route path="decks/:id/fix" element={<FixMistakes />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

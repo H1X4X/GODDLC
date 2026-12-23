@@ -1,14 +1,15 @@
-import { ArrowLeft, Bot, Brain, Check, Image as ImageIcon, Layers, MoreHorizontal, Pencil, Plus, Search, Shuffle, Trash2, X } from 'lucide-react'
-import { useRef, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { ArrowLeft, Bot, Brain, Check, Image as ImageIcon, Layers, ListChecks, MoreHorizontal, Pencil, Plus, Search, Shuffle, Trash2, Wrench, X } from 'lucide-react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 
 import { AssistantPanel } from '../components/AssistantPanel'
 import { MathText } from '../components/MathText'
 import { ProgressRing } from '../components/DeckCard'
 import { Button, ConfirmDialog, Dialog, Field, Input, Menu, Spinner, Textarea, useFieldId, useToast } from '../components/ui'
-import { api, uploadCardImage, useApiMutation, useDeck, useMe } from '../lib/api'
+import { api, uploadCardImage, useApiMutation, useDeck, useMe, useMistakes } from '../lib/api'
 import { cx } from '../lib/cx'
 import { relativeTime } from '../lib/format'
+import { parseQcm } from '../../shared/qcm'
 import { parseCards } from './Library'
 import type { Card } from '../../shared/types'
 
@@ -16,11 +17,11 @@ function normalize(text: string) {
   return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 }
 
-const modes = [
-  { key: 'flashcards', label: 'Flashcards', detail: 'Flip through and sort what you know', icon: Layers },
-  { key: 'learn', label: 'Learn', detail: 'Multiple choice, focused on weak cards', icon: Brain },
-  { key: 'match', label: 'Match', detail: 'Pair terms and definitions against the clock', icon: Shuffle },
-] as const
+const baseModes = [
+  { key: 'flashcards', label: 'Flashcards', detail: 'Flip through and sort what you know', icon: Layers, min: 1 },
+  { key: 'learn', label: 'Learn', detail: 'Multiple choice, focused on weak cards', icon: Brain, min: 4 },
+  { key: 'match', label: 'Match', detail: 'Pair terms and definitions against the clock', icon: Shuffle, min: 3 },
+]
 
 export function Deck() {
   const { id } = useParams()
@@ -28,6 +29,10 @@ export function Deck() {
   const toast = useToast()
   const { data, isLoading } = useDeck(id)
   const { data: me } = useMe()
+  const { data: mistakesData } = useMistakes(id)
+  const [params] = useSearchParams()
+  const focusCard = params.get('card')
+  const scrolledTo = useRef<string | null>(null)
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -47,6 +52,13 @@ export function Deck() {
   const fileInput = useRef<HTMLInputElement>(null)
   const [imageTarget, setImageTarget] = useState<string | null>(null)
 
+  // Links from "Fix my mistakes" open the deck at one card.
+  useEffect(() => {
+    if (!focusCard || !data || scrolledTo.current === focusCard) return
+    scrolledTo.current = focusCard
+    window.requestAnimationFrame(() => document.getElementById(`card-${focusCard}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
+  }, [focusCard, data])
+
   if (isLoading || !data) {
     return (
       <div className="grid min-h-[50vh] place-items-center">
@@ -56,6 +68,13 @@ export function Deck() {
   }
   const { deck, cards, sessions } = data
   const weak = cards.filter((c) => c.progress.mastery < 40).length
+  const qcmCount = cards.filter((c) => parseQcm(c.term, c.definition) !== null).length
+  const mistakeCount = mistakesData?.items.length ?? 0
+  const tiles = [
+    ...baseModes.map((m) => ({ key: m.key, label: m.label, detail: m.detail, icon: m.icon, disabled: cards.length < m.min, hint: `Needs at least ${m.min} ${m.min === 1 ? 'card' : 'cards'}` })),
+    ...(qcmCount > 0 ? [{ key: 'qcm', label: 'QCM', detail: `${qcmCount} questions, answers A to D`, icon: ListChecks, disabled: false, hint: '' }] : []),
+    ...(mistakeCount > 0 ? [{ key: 'fix', label: 'Fix my mistakes', detail: `${mistakeCount} to review with the card that explains`, icon: Wrench, disabled: false, hint: '' }] : []),
+  ]
   const needle = normalize(query.trim())
   const shown = needle ? cards.filter((c) => normalize(c.term).includes(needle) || normalize(c.definition).includes(needle)) : cards
 
@@ -106,27 +125,24 @@ export function Deck() {
         </div>
       </header>
 
-      <div className="mt-8 grid gap-3 sm:grid-cols-3">
-        {modes.map(({ key, label, detail, icon: Icon }) => {
-          const disabled = cards.length < (key === 'match' ? 3 : key === 'learn' ? 4 : 1)
-          return (
-            <button
-              key={key}
-              type="button"
-              disabled={disabled}
-              onClick={() => navigate(`/decks/${deck.id}/${key}`)}
-              className="group flex h-[108px] flex-col justify-between rounded-card bg-surface p-4 text-left shadow-card transition-[box-shadow,transform] hover:-translate-y-0.5 hover:shadow-pop disabled:pointer-events-none disabled:opacity-50"
-            >
-              <span className="grid size-9 place-items-center rounded-[12px] bg-accent-soft text-accent">
-                <Icon className="size-4" />
-              </span>
-              <span>
-                <span className="block text-[15px] font-semibold">{label}</span>
-                <span className="block text-[12.5px] text-muted">{disabled ? `Needs at least ${key === 'match' ? 3 : 4} cards` : detail}</span>
-              </span>
-            </button>
-          )
-        })}
+      <div className={cx('mt-8 grid gap-3', tiles.length <= 3 ? 'sm:grid-cols-3' : tiles.length === 4 ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-2 lg:grid-cols-3')}>
+        {tiles.map(({ key, label, detail, icon: Icon, disabled, hint }) => (
+          <button
+            key={key}
+            type="button"
+            disabled={disabled}
+            onClick={() => navigate(`/decks/${deck.id}/${key}`)}
+            className="group flex h-[108px] flex-col justify-between rounded-card bg-surface p-4 text-left shadow-card transition-[box-shadow,transform] hover:-translate-y-0.5 hover:shadow-pop disabled:pointer-events-none disabled:opacity-50"
+          >
+            <span className="grid size-9 place-items-center rounded-[12px] bg-accent-soft text-accent">
+              <Icon className="size-4" />
+            </span>
+            <span>
+              <span className="block text-[15px] font-semibold">{label}</span>
+              <span className="block text-[12.5px] text-muted">{disabled ? hint : detail}</span>
+            </span>
+          </button>
+        ))}
       </div>
 
       <div className="mt-10 flex flex-wrap items-center justify-between gap-3">
@@ -149,7 +165,11 @@ export function Deck() {
       </div>
       <ul className="mt-3 flex flex-col gap-2">
         {shown.map((card) => (
-          <li key={card.id} className="group grid grid-cols-[1fr_1fr_auto] items-center gap-4 rounded-card bg-surface px-5 py-3.5 shadow-card">
+          <li
+            key={card.id}
+            id={`card-${card.id}`}
+            className={cx('group grid grid-cols-[1fr_1fr_auto] items-center gap-4 rounded-card bg-surface px-5 py-3.5 shadow-card', focusCard === card.id && 'ring-2 ring-accent ring-offset-2 ring-offset-bg')}
+          >
             <div className="flex items-start gap-4">
               <span className="w-6 shrink-0 pt-0.5 text-[12px] tabular-nums text-faint">{cards.indexOf(card) + 1}</span>
               <div className="min-w-0">

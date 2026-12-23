@@ -1,8 +1,10 @@
 // Types shared by the Worker (src/worker) and the app (src/app).
 
+import type { QcmQuestion } from './qcm'
+
 export const BRAND = 'Recall'
 
-export type StudyMode = 'flashcards' | 'learn' | 'match'
+export type StudyMode = 'flashcards' | 'learn' | 'match' | 'qcm' | 'fix'
 
 export interface Deck {
   id: string
@@ -62,4 +64,15 @@ export interface Stats {
 export interface SessionResult {
   cardId: string
   correct: boolean
+}
+
+/** A missed QCM question kept after a round, with the card that explains it. */
+export interface Mistake {
+  cardId: string
+  /** The wrong option the student picked, written as "B) …". */
+  chosen: string
+  wrongCount: number
+  updatedAt: number
+  question: QcmQuestion
+  source: { deckId: string; deckTitle: string; cardId: string; term: string } | null
 }

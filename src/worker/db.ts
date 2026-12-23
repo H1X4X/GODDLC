@@ -56,6 +56,19 @@ const SCHEMA = [
     created_at INTEGER NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS sessions_owner ON sessions(owner_sub, created_at DESC)`,
+  // Wrong QCM answers kept until the question is answered correctly again.
+  `CREATE TABLE IF NOT EXISTS mistakes (
+    id TEXT PRIMARY KEY,
+    owner_sub TEXT NOT NULL,
+    deck_id TEXT NOT NULL,
+    card_id TEXT NOT NULL,
+    chosen TEXT,
+    wrong_count INTEGER NOT NULL DEFAULT 1,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS mistakes_card ON mistakes(owner_sub, card_id)`,
+  `CREATE INDEX IF NOT EXISTS mistakes_deck ON mistakes(owner_sub, deck_id, updated_at DESC)`,
 ]
 
 const ready = new WeakMap<D1Database, Promise<void>>()
@@ -147,7 +160,7 @@ export function mapSession(r: Row) {
     id: r.id as string,
     deckId: r.deck_id as string,
     deckTitle: (r.deck_title as string | undefined) ?? undefined,
-    mode: r.mode as 'flashcards' | 'learn' | 'match',
+    mode: r.mode as 'flashcards' | 'learn' | 'match' | 'qcm' | 'fix',
     score,
     total,
     accuracy: total ? Math.round((score / total) * 100) : 0,
