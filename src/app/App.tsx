@@ -17,6 +17,7 @@ import { Qcm } from './pages/Qcm'
 import { Review } from './pages/Review'
 import { SearchPage } from './pages/Search'
 import { Settings } from './pages/Settings'
+import { SourcesPage } from './pages/Sources'
 import { SetupNeeded } from './pages/SetupNeeded'
 import { StatsPage } from './pages/Stats'
 import { Write } from './pages/Write'
@@ -51,6 +52,7 @@ function Gate() {
         <Route index element={<Library />} />
         <Route path="decks/:id" element={<Deck />} />
         <Route path="search" element={<SearchPage />} />
+        <Route path="sources" element={<SourcesPage />} />
         <Route path="stats" element={<StatsPage />} />
         <Route path="settings" element={<Settings />} />
       </Route>

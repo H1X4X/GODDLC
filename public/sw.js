@@ -1,7 +1,7 @@
 // GODDLC service worker: caches the app shell, static assets and GET API
 // responses so decks can be studied offline after the first visit.
 
-const CACHE = 'goddlc-v1'
+const CACHE = 'goddlc-v2'
 const SHELL = ['/', '/favicon.svg', '/manifest.webmanifest']
 
 self.addEventListener('install', (event) => {
@@ -45,13 +45,34 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // Page navigation: fresh when online, cached shell when offline.
+  // Course/TD PDFs and their page thumbnails: cache when fetched so they
+  // stay available offline (get their own cache entry, never the '/' shell).
+  if (url.pathname.startsWith('/sources/')) {
+    event.respondWith(
+      caches.match(request).then(
+        (cached) =>
+          cached ||
+          fetch(request).then((response) => {
+            if (response.ok) {
+              const copy = response.clone()
+              caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {})
+            }
+            return response
+          }),
+      ),
+    )
+    return
+  }
+
+  // Page navigation: fresh when online, cached HTML shell when offline.
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone()
-          caches.open(CACHE).then((cache) => cache.put('/', copy)).catch(() => {})
+          if ((response.headers.get('content-type') || '').includes('text/html')) {
+            const copy = response.clone()
+            caches.open(CACHE).then((cache) => cache.put('/', copy)).catch(() => {})
+          }
           return response
         })
         .catch(async () => (await caches.match(request)) || (await caches.match('/')) || Response.error()),

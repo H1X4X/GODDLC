@@ -103,6 +103,11 @@ const STRINGS: Record<Exclude<Lang, 'en'>, Record<string, string>> = {
     'Choose a QCM or exam option': 'Choisir une option QCM ou examen',
     'Close dialogs': 'Fermer les fenêtres',
     'Work faster without reaching for the mouse.': 'Travaillez plus vite sans la souris.',
+    Sources: 'Cours & TD',
+    'Course & TD pages': 'Pages du cours et des TD',
+    'All course PDFs →': 'Tous les PDF du cours →',
+    'Exercises, TD & exam': 'Exercices, TD et examen',
+    'Open PDF page': 'Ouvrir la page du PDF',
   },
   ar: {
     Library: 'المكتبة',
@@ -200,6 +205,11 @@ const STRINGS: Record<Exclude<Lang, 'en'>, Record<string, string>> = {
     'Choose a QCM or exam option': 'اختر جوابًا في QCM أو الامتحان',
     'Close dialogs': 'إغلاق النوافذ',
     'Work faster without reaching for the mouse.': 'اعمل أسرع دون استخدام الفأرة.',
+    Sources: 'المصادر',
+    'Course & TD pages': 'صفحات الدرس والتمارين',
+    'All course PDFs →': 'كل ملفات PDF →',
+    'Exercises, TD & exam': 'تمارين وأعمال موجهة وامتحان',
+    'Open PDF page': 'افتح صفحة PDF',
   },
 }
 

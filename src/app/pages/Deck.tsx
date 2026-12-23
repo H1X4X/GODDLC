@@ -6,6 +6,7 @@ import { AssistantPanel } from '../components/AssistantPanel'
 import { LoadError } from '../components/LoadError'
 import { MathText } from '../components/MathText'
 import { ProgressRing } from '../components/DeckCard'
+import { SourceReferences } from '../components/SourceReferences'
 import { VideoPreviewCard } from '../components/VideoCard'
 import { Button, ConfirmDialog, Dialog, Field, Input, Menu, Spinner, Textarea, useFieldId, useToast } from '../components/ui'
 import { api, uploadCardImage, useApiMutation, useDeck, useInvalidate, useMe, useMistakes } from '../lib/api'
@@ -191,6 +192,8 @@ export function Deck() {
           />
         </div>
       </header>
+
+      <SourceReferences title={deck.title} />
 
       {videosShown.length > 0 && (
         <section className="mt-8" aria-labelledby="deck-videos">

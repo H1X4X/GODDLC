@@ -129,6 +129,9 @@ export function Shell() {
               <NavLink to="/search" className={({ isActive }) => cx(link, isActive ? 'bg-surface text-fg shadow-card' : 'text-muted hover:text-fg')}>
                 {t('Search')}
               </NavLink>
+              <NavLink to="/sources" className={({ isActive }) => cx(link, isActive ? 'bg-surface text-fg shadow-card' : 'text-muted hover:text-fg')}>
+                {t('Sources')}
+              </NavLink>
               <NavLink to="/stats" className={({ isActive }) => cx(link, isActive ? 'bg-surface text-fg shadow-card' : 'text-muted hover:text-fg')}>
                 {t('Progress')}
               </NavLink>

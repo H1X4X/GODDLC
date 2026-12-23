@@ -33,6 +33,11 @@ and mistake explanations, JSON/CSV import–export, print cheat sheets, undo
 after delete, French/Arabic interface switch, keyboard shortcuts and offline
 PWA support.
 
+The original course, TD and exam PDFs are bundled under `public/sources/`
+with page thumbnails; each deck shows “Course & TD pages” references with
+screenshots linking to the exact PDF page (`#page=N`), and `/sources` lists
+all PDFs.
+
 ## Deploy it
 
 1. Attach D1 storage bound as `DB` and R2 storage bound as `FILES`.
