@@ -76,7 +76,7 @@ export interface ReviewData {
   /** Total cards due today across all decks. */
   dueCount: number
   decks: { id: string; title: string; hue: number; dueCount: number }[]
-  /** Due cards grouped by deck (capped at 500). */
+  /** All due cards, grouped by deck. */
   cards: ReviewCard[]
 }
 

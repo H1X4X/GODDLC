@@ -1,12 +1,14 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { Check, RotateCcw, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 
+import { LoadError } from '../components/LoadError'
 import { MathText } from '../components/MathText'
 import { StudyFrame } from '../components/Shell'
+import { StudyNotice } from '../components/StudyNotice'
 import { Summary, shuffle } from '../components/Summary'
-import { Spinner } from '../components/ui'
+import { Button, Spinner } from '../components/ui'
 import { useDeck } from '../lib/api'
 import { cx } from '../lib/cx'
 import type { Card, SessionResult } from '../../shared/types'
@@ -14,7 +16,7 @@ import type { Card, SessionResult } from '../../shared/types'
 export function Flashcards() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { data, isLoading } = useDeck(id)
+  const { data, isLoading, isError, error, refetch } = useDeck(id)
   const [round, setRound] = useState(0)
   const order = useMemo(() => (data ? shuffle(data.cards) : []), [data, round])
   const [index, setIndex] = useState(0)
@@ -22,19 +24,25 @@ export function Flashcards() {
   const [results, setResults] = useState<SessionResult[]>([])
   const [direction, setDirection] = useState<1 | -1>(1)
   const [startedAt, setStartedAt] = useState(Date.now())
+  const locked = useRef(false)
 
   const card: Card | undefined = order[index]
-  const done = Boolean(data) && index >= order.length
+  const done = Boolean(data) && order.length > 0 && index >= order.length
 
   function answer(correct: boolean) {
-    if (!card) return
+    if (!card || !flipped || locked.current) return
+    locked.current = true
     setDirection(correct ? 1 : -1)
     setResults((r) => [...r, { cardId: card.id, correct }])
     setFlipped(false)
-    window.setTimeout(() => setIndex((i) => i + 1), 40)
+    window.setTimeout(() => {
+      locked.current = false
+      setIndex((i) => i + 1)
+    }, 40)
   }
 
   function restart() {
+    locked.current = false
     setRound((r) => r + 1)
     setIndex(0)
     setResults([])
@@ -53,11 +61,23 @@ export function Flashcards() {
     return () => window.removeEventListener('keydown', onKey)
   })
 
+  if (isError) return <LoadError error={error} onRetry={() => void refetch()} title="Could not load this deck" />
   if (isLoading || !data) {
     return (
       <div className="grid min-h-screen place-items-center">
         <Spinner />
       </div>
+    )
+  }
+  if (order.length === 0) {
+    return (
+      <StudyNotice
+        title={data.deck.title}
+        onExit={() => navigate(`/decks/${id}`)}
+        heading="No cards to study yet"
+        description="Add cards to this deck, then come back to flip through them."
+        action={<Button onClick={() => navigate(`/decks/${id}`)}>Back to deck</Button>}
+      />
     )
   }
 
@@ -114,19 +134,19 @@ export function Flashcards() {
           </div>
 
           <div className="mt-6 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-            <button type="button" onClick={() => answer(false)} className="inline-flex h-14 items-center justify-center gap-2 rounded-[16px] border-2 border-danger/30 bg-danger-soft text-[15px] font-semibold text-danger transition-colors hover:border-danger">
+            <button type="button" onClick={() => answer(false)} disabled={!flipped} className="inline-flex h-14 items-center justify-center gap-2 rounded-[16px] border-2 border-danger/30 bg-danger-soft text-[15px] font-semibold text-danger transition-colors hover:border-danger disabled:pointer-events-none disabled:opacity-40">
               <X className="size-5" />
               Still learning
             </button>
             <button type="button" onClick={() => setFlipped((f) => !f)} aria-label="Flip" className="grid size-14 place-items-center rounded-[16px] border border-line-strong bg-surface text-muted transition-colors hover:text-fg">
               <RotateCcw className="size-5" />
             </button>
-            <button type="button" onClick={() => answer(true)} className="inline-flex h-14 items-center justify-center gap-2 rounded-[16px] border-2 border-success/30 bg-success-soft text-[15px] font-semibold text-success transition-colors hover:border-success">
+            <button type="button" onClick={() => answer(true)} disabled={!flipped} className="inline-flex h-14 items-center justify-center gap-2 rounded-[16px] border-2 border-success/30 bg-success-soft text-[15px] font-semibold text-success transition-colors hover:border-success disabled:pointer-events-none disabled:opacity-40">
               <Check className="size-5" />
               Got it
             </button>
           </div>
-          <p className="mt-3 text-center text-[12.5px] text-faint">Space flips, arrow keys answer</p>
+          <p className="mt-3 text-center text-[12.5px] text-faint">Space flips, then arrow keys answer</p>
         </div>
       )}
     </StudyFrame>

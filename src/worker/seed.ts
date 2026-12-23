@@ -458,7 +458,12 @@ export async function seedUser(db: D1Database, owner: string) {
   for (let i = 0; i < statements.length; i += 40) await db.batch(statements.slice(i, i + 40))
 }
 
-export async function clearUser(db: D1Database, owner: string) {
-  await db.batch(['sessions', 'card_progress', 'cards', 'decks'].map((table) => db.prepare(`DELETE FROM ${table} WHERE owner_sub = ?`).bind(owner)))
+export async function clearUser(db: D1Database, owner: string, files?: R2Bucket) {
+  if (files) {
+    const rows = await db.prepare(`SELECT image_key FROM cards WHERE owner_sub = ? AND image_key IS NOT NULL`).bind(owner).all<{ image_key: string }>()
+    const keys = (rows.results ?? []).map((r) => r.image_key)
+    for (let i = 0; i < keys.length; i += 1000) await files.delete(keys.slice(i, i + 1000))
+  }
+  await db.batch(['mistakes', 'sessions', 'card_progress', 'cards', 'decks'].map((table) => db.prepare(`DELETE FROM ${table} WHERE owner_sub = ?`).bind(owner)))
   await db.prepare(`UPDATE users SET seeded_at = NULL WHERE owner_sub = ?`).bind(owner).run()
 }

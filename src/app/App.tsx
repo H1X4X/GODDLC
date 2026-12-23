@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 
+import { LoadError } from './components/LoadError'
 import { Shell } from './components/Shell'
 import { Spinner, ToastProvider } from './components/ui'
-import { useMe } from './lib/api'
+import { ApiError, useMe } from './lib/api'
 import { Deck } from './pages/Deck'
 import { FixMistakes } from './pages/FixMistakes'
 import { Flashcards } from './pages/Flashcards'
@@ -17,7 +18,16 @@ import { SetupNeeded } from './pages/SetupNeeded'
 import { StatsPage } from './pages/Stats'
 import { Write } from './pages/Write'
 
-const client = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false, staleTime: 15_000 } } })
+const client = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // Do not retry client errors (bad request, missing deck, rate limit).
+      retry: (failureCount, error) => !(error instanceof ApiError && error.status >= 400 && error.status < 500) && failureCount < 1,
+      refetchOnWindowFocus: false,
+      staleTime: 15_000,
+    },
+  },
+})
 
 function Gate() {
   const me = useMe()
@@ -28,7 +38,10 @@ function Gate() {
       </div>
     )
   }
-  if (me.error) return <SetupNeeded message={me.error.message} />
+  if (me.error) {
+    if (me.error instanceof ApiError && (me.error.code === 'database_missing' || me.error.status === 503)) return <SetupNeeded message={me.error.message} />
+    return <LoadError error={me.error} title="Could not load the app" onRetry={() => void me.refetch()} />
+  }
   return (
     <Routes>
       <Route element={<Shell />}>

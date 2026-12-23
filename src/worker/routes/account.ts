@@ -69,7 +69,7 @@ account.get('/stats', async (c) => {
     series.push({ date: key, sessions: Number(row?.n ?? 0), accuracy: row && Number(row.t) ? Math.round((Number(row.s) / Number(row.t)) * 100) : null })
     cursor.setUTCDate(cursor.getUTCDate() + 1)
   }
-  const streak = streakFrom(new Set((days.results as { day: string }[]).map((r) => r.day).concat([...(await sessionDays(db, owner))])))
+  const streak = streakFrom(await sessionDays(db, owner))
   const body: Stats = {
     streak: streak.current,
     longestStreak: streak.longest,
@@ -93,12 +93,12 @@ account.get('/stats', async (c) => {
 account.post('/account/reset', async (c) => {
   const db = c.get('db')
   const owner = c.get('user').sub
-  await clearUser(db, owner)
+  await clearUser(db, owner, c.env.FILES)
   await seedUser(db, owner)
   return privateJson(c, { ok: true })
 })
 
 account.delete('/account/data', async (c) => {
-  await clearUser(c.get('db'), c.get('user').sub)
+  await clearUser(c.get('db'), c.get('user').sub, c.env.FILES)
   return privateJson(c, { ok: true })
 })

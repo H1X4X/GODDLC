@@ -3,14 +3,15 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { DeckCard } from '../components/DeckCard'
-import { Button, Dialog, EmptyState, Field, Input, Skeleton, Textarea, useFieldId, useToast } from '../components/ui'
+import { Button, Dialog, EmptyState, ErrorState, Field, Input, Skeleton, Textarea, useFieldId, useToast } from '../components/ui'
 import { api, useApiMutation, useDecks, useMe } from '../lib/api'
+import { MAX_BULK_CARDS, parseCards } from '../../shared/parseCards'
 import type { Deck } from '../../shared/types'
 
 export function Library() {
   const navigate = useNavigate()
   const { data: me } = useMe()
-  const { data, isLoading } = useDecks()
+  const { data, isLoading, isError, error, refetch } = useDecks()
   const [creating, setCreating] = useState(false)
   const decks = data?.items ?? []
   const due = decks.reduce((n, d) => n + d.dueCount, 0)
@@ -18,15 +19,28 @@ export function Library() {
   const next = decks.find((d) => d.dueCount > 0) ?? decks[0]
   const first = me?.user.name?.split(' ')[0]
   const hour = new Date().getHours()
+  const greeting = `${hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'}${first ? `, ${first}` : ''}`
+  const nextMode = next ? (next.cardCount >= 4 ? 'learn' : next.cardCount >= 1 ? 'flashcards' : null) : null
+  const nextMinutes = next ? Math.max(2, Math.ceil((next.dueCount || next.cardCount) / 5)) : 0
+
+  if (isError) {
+    return (
+      <div>
+        <h1 className="text-[26px] font-bold tracking-[-0.02em]">{greeting}</h1>
+        <ErrorState
+          title="Could not load your library"
+          description={error instanceof Error ? error.message : 'Check your connection and try again.'}
+          action={<Button onClick={() => void refetch()}>Try again</Button>}
+        />
+      </div>
+    )
+  }
 
   return (
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[26px] font-bold tracking-[-0.02em]">
-            {hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'}
-            {first ? `, ${first}` : ''}
-          </h1>
+          <h1 className="text-[26px] font-bold tracking-[-0.02em]">{greeting}</h1>
           <p className="mt-1 text-[14.5px] text-muted">{due > 0 ? `${due} ${due === 1 ? 'card is' : 'cards are'} due for review` : 'Nothing due. A good day to learn something new.'}</p>
         </div>
         <Button variant="primary" onClick={() => setCreating(true)}>
@@ -68,17 +82,21 @@ export function Library() {
 
       {next && (
         <Link
-          to={`/decks/${next.id}/learn`}
+          to={nextMode ? `/decks/${next.id}/${nextMode}` : `/decks/${next.id}`}
           className="group mt-8 flex items-center gap-5 rounded-card bg-fg p-5 text-white shadow-float transition-transform hover:-translate-y-0.5 sm:p-6"
         >
           <span className="grid size-14 shrink-0 place-items-center rounded-[18px] text-[20px] font-bold" style={{ background: `linear-gradient(135deg, hsl(${next.hue} 70% 60%), hsl(${next.hue + 30} 70% 48%))` }}>
             {next.title[0]?.toUpperCase()}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[13px] text-white/60">{next.dueCount > 0 ? 'Continue where you left off' : 'Keep it fresh'}</span>
+            <span className="block text-[13px] text-white/60">{next.cardCount === 0 ? 'Start a deck' : next.dueCount > 0 ? 'Continue where you left off' : 'Keep it fresh'}</span>
             <span className="mt-0.5 block truncate text-[18px] font-semibold">{next.title}</span>
             <span className="mt-0.5 block text-[13px] text-white/60">
-              {next.dueCount > 0 ? `${next.dueCount} cards due` : `${next.cardCount} cards`}, about {Math.max(2, Math.ceil((next.dueCount || next.cardCount) / 5))} minutes
+              {next.cardCount === 0
+                ? 'Add cards to start studying'
+                : next.dueCount > 0
+                  ? `${next.dueCount} cards due, about ${nextMinutes} minutes`
+                  : `${next.cardCount} cards, about ${nextMinutes} minutes`}
             </span>
           </span>
           <span className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-white text-fg transition-transform group-hover:translate-x-0.5">
@@ -120,27 +138,18 @@ function FieldTextarea(props: React.ComponentPropsWithoutRef<typeof Textarea>) {
   return <Textarea id={id} {...props} />
 }
 
-export function parseCards(text: string) {
-  return text
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => {
-      const [term, ...rest] = line.split(/\s+[-–—:]\s+|\t/)
-      return { term: term.trim(), definition: rest.join(' ').trim() }
-    })
-    .filter((c) => c.term && c.definition)
-}
-
 export function NewDeckDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const navigate = useNavigate()
   const toast = useToast()
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [cardsText, setCardsText] = useState('')
+  const allParsed = parseCards(cardsText)
+  const parsed = allParsed.slice(0, MAX_BULK_CARDS)
+  const skipped = allParsed.length - parsed.length
   const create = useApiMutation(
-    () => api<{ deck: Deck }>('/decks', { method: 'POST', json: { title, description, cards: parseCards(cardsText) } }),
-    ['decks', 'me'],
+    () => api<{ deck: Deck }>('/decks', { method: 'POST', json: { title, description, cards: parsed } }),
+    ['decks', 'me', 'stats'],
     {
       onSuccess: (result) => {
         toast('Deck created')
@@ -152,7 +161,6 @@ export function NewDeckDialog({ open, onClose }: { open: boolean; onClose: () =>
       },
     },
   )
-  const parsed = parseCards(cardsText)
 
   function submit(e: FormEvent) {
     e.preventDefault()
@@ -184,6 +192,11 @@ export function NewDeckDialog({ open, onClose }: { open: boolean; onClose: () =>
         <Field label="Cards" hint="One per line, term and definition separated by a dash, colon or tab. You can also add them later.">
           <FieldTextarea value={cardsText} onChange={(e) => setCardsText(e.target.value)} placeholder={'hola - hello\ngracias - thank you'} className="min-h-[120px] font-mono text-[13px]" />
         </Field>
+        {skipped > 0 && (
+          <p className="text-[12.5px] text-warning">
+            Only the first {MAX_BULK_CARDS} cards can be added at once; {skipped} more {skipped === 1 ? 'line will' : 'lines will'} be skipped.
+          </p>
+        )}
         {create.error && <p className="text-[13px] text-danger">{create.error.message}</p>}
       </form>
     </Dialog>

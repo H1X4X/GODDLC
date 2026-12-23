@@ -3,14 +3,15 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 
 import { AssistantPanel } from '../components/AssistantPanel'
+import { LoadError } from '../components/LoadError'
 import { MathText } from '../components/MathText'
 import { ProgressRing } from '../components/DeckCard'
 import { Button, ConfirmDialog, Dialog, Field, Input, Menu, Spinner, Textarea, useFieldId, useToast } from '../components/ui'
 import { api, uploadCardImage, useApiMutation, useDeck, useMe, useMistakes } from '../lib/api'
 import { cx } from '../lib/cx'
 import { relativeTime } from '../lib/format'
+import { MAX_BULK_CARDS, parseCards } from '../../shared/parseCards'
 import { parseQcm } from '../../shared/qcm'
-import { parseCards } from './Library'
 import type { Card } from '../../shared/types'
 
 function normalize(text: string) {
@@ -28,7 +29,7 @@ export function Deck() {
   const { id } = useParams()
   const navigate = useNavigate()
   const toast = useToast()
-  const { data, isLoading } = useDeck(id)
+  const { data, isLoading, isError, error, refetch } = useDeck(id)
   const { data: me } = useMe()
   const { data: mistakesData } = useMistakes(id)
   const [params] = useSearchParams()
@@ -45,7 +46,7 @@ export function Deck() {
   const remove = useApiMutation(() => api(`/decks/${id}`, { method: 'DELETE' }), ['decks', 'stats', 'me'], { onSuccess: () => navigate('/') })
   const removeCard = useApiMutation(
     (cardId: string) => api(`/decks/${id}/cards/${cardId}`, { method: 'DELETE' }),
-    ['deck', 'decks'],
+    ['deck', 'decks', 'stats', 'me', 'mistakes'],
     { onSuccess: () => { toast('Card deleted'); setDeletingCard(null) } },
   )
   const imageMutation = useApiMutation((input: { cardId: string; file: File }) => uploadCardImage(id!, input.cardId, input.file), ['deck'], { onSuccess: () => toast('Image added') })
@@ -60,6 +61,7 @@ export function Deck() {
     window.requestAnimationFrame(() => document.getElementById(`card-${focusCard}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
   }, [focusCard, data])
 
+  if (isError) return <LoadError error={error} onRetry={() => void refetch()} title="Could not load this deck" fullScreen={false} />
   if (isLoading || !data) {
     return (
       <div className="grid min-h-[50vh] place-items-center">
@@ -184,7 +186,7 @@ export function Deck() {
               <MathText text={card.definition} />
             </p>
             <div className="flex items-center gap-3">
-              <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+              <div className="flex items-center gap-0.5">
                 {me?.capabilities.files && (
                   <button
                     type="button"
@@ -248,7 +250,7 @@ export function Deck() {
       <AssistantPanel open={asking} onClose={() => setAsking(false)} deckId={deck.id} deckTitle={deck.title} cardCount={cards.length} />
       <AddCardsDialog open={adding} onClose={() => setAdding(false)} deckId={deck.id} />
       <EditDeckDialog open={editing} onClose={() => setEditing(false)} deckId={deck.id} title={deck.title} description={deck.description ?? ''} />
-      <EditCardDialog card={editingCard} deckId={deck.id} onClose={() => setEditingCard(null)} />
+      <EditCardDialog key={editingCard?.id ?? 'closed'} card={editingCard} deckId={deck.id} onClose={() => setEditingCard(null)} />
       <ConfirmDialog
         open={deleting}
         onClose={() => setDeleting(false)}
@@ -281,8 +283,10 @@ function AddCardsDialog({ open, onClose, deckId }: { open: boolean; onClose: () 
   const [rows, setRows] = useState([{ term: '', definition: '' }])
   const [bulk, setBulk] = useState('')
   const [tab, setTab] = useState<'one' | 'bulk'>('one')
-  const cards = tab === 'one' ? rows.filter((r) => r.term.trim() && r.definition.trim()) : parseCards(bulk)
-  const add = useApiMutation(() => api<{ added: number }>(`/decks/${deckId}/cards`, { method: 'POST', json: { cards } }), ['deck', 'decks'], {
+  const allParsed = tab === 'one' ? rows.filter((r) => r.term.trim() && r.definition.trim()) : parseCards(bulk)
+  const cards = allParsed.slice(0, MAX_BULK_CARDS)
+  const skipped = allParsed.length - cards.length
+  const add = useApiMutation(() => api<{ added: number }>(`/decks/${deckId}/cards`, { method: 'POST', json: { cards } }), ['deck', 'decks', 'stats', 'me'], {
     onSuccess: (r) => {
       toast(`${r.added} ${r.added === 1 ? 'card' : 'cards'} added`)
       setRows([{ term: '', definition: '' }])
@@ -338,6 +342,11 @@ function AddCardsDialog({ open, onClose, deckId }: { open: boolean; onClose: () 
             <FieldTextarea value={bulk} onChange={(e) => setBulk(e.target.value)} className="min-h-[180px] font-mono text-[13px]" placeholder={'photosynthesis - how plants make food from light\nosmosis - water moving across a membrane'} />
           </Field>
         )}
+        {skipped > 0 && (
+          <p className="mt-3 text-[12.5px] text-warning">
+            Only the first {MAX_BULK_CARDS} cards can be added at once; {skipped} more {skipped === 1 ? 'line will' : 'lines will'} be skipped.
+          </p>
+        )}
         {add.error && <p className="mt-3 text-[13px] text-danger">{add.error.message}</p>}
       </form>
     </Dialog>
@@ -346,6 +355,9 @@ function AddCardsDialog({ open, onClose, deckId }: { open: boolean; onClose: () 
 
 function EditDeckDialog({ open, onClose, deckId, title, description }: { open: boolean; onClose: () => void; deckId: string; title: string; description: string }) {
   const [form, setForm] = useState({ title, description })
+  useEffect(() => {
+    if (open) setForm({ title, description })
+  }, [open, title, description])
   const save = useApiMutation(() => api(`/decks/${deckId}`, { method: 'PATCH', json: form }), ['deck', 'decks'], { onSuccess: onClose })
   return (
     <Dialog
@@ -368,19 +380,17 @@ function EditDeckDialog({ open, onClose, deckId, title, description }: { open: b
         <Field label="Description">
           <FieldInput value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
         </Field>
+        {save.error && <p className="text-[13px] text-danger">{save.error.message}</p>}
       </div>
     </Dialog>
   )
 }
 
 function EditCardDialog({ card, deckId, onClose }: { card: Card | null; deckId: string; onClose: () => void }) {
-  const [form, setForm] = useState({ term: '', definition: '' })
-  const [loadedFor, setLoadedFor] = useState<string | null>(null)
-  if (card && loadedFor !== card.id) {
-    setForm({ term: card.term, definition: card.definition })
-    setLoadedFor(card.id)
-  }
-  const save = useApiMutation(() => api(`/decks/${deckId}/cards/${card?.id}`, { method: 'PATCH', json: form }), ['deck'], { onSuccess: onClose })
+  // Remounted by key whenever a different card opens, so the form starts from
+  // that card's current text instead of stale values from a previous open.
+  const [form, setForm] = useState(() => ({ term: card?.term ?? '', definition: card?.definition ?? '' }))
+  const save = useApiMutation(() => api(`/decks/${deckId}/cards/${card?.id}`, { method: 'PATCH', json: form }), ['deck', 'decks', 'stats'], { onSuccess: onClose })
   return (
     <Dialog
       open={Boolean(card)}
@@ -402,6 +412,7 @@ function EditCardDialog({ card, deckId, onClose }: { card: Card | null; deckId: 
         <Field label="Definition">
           <FieldTextarea value={form.definition} onChange={(e) => setForm({ ...form, definition: e.target.value })} />
         </Field>
+        {save.error && <p className="text-[13px] text-danger">{save.error.message}</p>}
       </div>
     </Dialog>
   )

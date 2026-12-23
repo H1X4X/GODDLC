@@ -25,6 +25,7 @@ export function Review() {
   const pending = useRef<Map<string, SessionResult[]>>(new Map())
   const saves = useRef<Promise<unknown>[]>([])
   const lastFlush = useRef(Date.now())
+  const locked = useRef(false)
 
   useEffect(() => {
     if (data && session === null) setSession(data.cards)
@@ -64,7 +65,8 @@ export function Review() {
   }
 
   function answer(correct: boolean) {
-    if (!card || done) return
+    if (!card || done || !flipped || locked.current) return
+    locked.current = true
     setDirection(correct ? 1 : -1)
     setResults((r) => [...r, { cardId: card.id, correct }])
     const list = pending.current.get(card.deckId) ?? []
@@ -74,7 +76,10 @@ export function Review() {
     const moreInDeck = (session ?? []).slice(index + 1).some((c) => c.deckId === card.deckId)
     if (!moreInDeck) flushDeck(card.deckId)
     setFlipped(false)
-    window.setTimeout(() => setIndex((i) => i + 1), 40)
+    window.setTimeout(() => {
+      locked.current = false
+      setIndex((i) => i + 1)
+    }, 40)
   }
 
   async function exit() {
@@ -87,6 +92,7 @@ export function Review() {
     // Wait for the saved answers so the server already moved the due dates.
     await flushAndWait()
     const fresh = await refetch()
+    locked.current = false
     setIndex(0)
     setFlipped(false)
     setResults([])
@@ -150,7 +156,7 @@ export function Review() {
           </span>
           <p className="mt-5 text-[22px] font-bold tracking-tight">All caught up</p>
           <p className="mt-1 max-w-sm text-[14.5px] text-muted">No cards are due today. New cards and cards you are still learning show up here.</p>
-          <Button className="mt-6" onClick={() => navigate('/')}>
+          <Button className="mt-6" onClick={() => void exit()}>
             Back to library
           </Button>
         </div>
@@ -223,19 +229,19 @@ export function Review() {
           </div>
 
           <div className="mt-6 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-            <button type="button" onClick={() => answer(false)} className="inline-flex h-14 items-center justify-center gap-2 rounded-[16px] border-2 border-danger/30 bg-danger-soft text-[15px] font-semibold text-danger transition-colors hover:border-danger">
+            <button type="button" onClick={() => answer(false)} disabled={!flipped} className="inline-flex h-14 items-center justify-center gap-2 rounded-[16px] border-2 border-danger/30 bg-danger-soft text-[15px] font-semibold text-danger transition-colors hover:border-danger disabled:pointer-events-none disabled:opacity-40">
               <X className="size-5" />
               Still learning
             </button>
             <button type="button" onClick={() => setFlipped((f) => !f)} aria-label="Flip" className="grid size-14 place-items-center rounded-[16px] border border-line-strong bg-surface text-muted transition-colors hover:text-fg">
               <RotateCcw className="size-5" />
             </button>
-            <button type="button" onClick={() => answer(true)} className="inline-flex h-14 items-center justify-center gap-2 rounded-[16px] border-2 border-success/30 bg-success-soft text-[15px] font-semibold text-success transition-colors hover:border-success">
+            <button type="button" onClick={() => answer(true)} disabled={!flipped} className="inline-flex h-14 items-center justify-center gap-2 rounded-[16px] border-2 border-success/30 bg-success-soft text-[15px] font-semibold text-success transition-colors hover:border-success disabled:pointer-events-none disabled:opacity-40">
               <Check className="size-5" />
               Got it
             </button>
           </div>
-          <p className="mt-3 text-center text-[12.5px] text-faint">Space flips, arrow keys answer</p>
+          <p className="mt-3 text-center text-[12.5px] text-faint">Space flips, then arrow keys answer</p>
         </div>
       )}
     </StudyFrame>

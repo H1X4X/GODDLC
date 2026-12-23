@@ -9,7 +9,7 @@ export function SetupNeeded({ message }: { message: string }) {
         </div>
         <h1 className="mt-4 text-[20px] font-semibold tracking-tight">Almost there</h1>
         <p className="mt-2 text-[14px] leading-relaxed text-muted">{message}</p>
-        <p className="mt-4 text-[13px] text-faint">Add a D1 database named DB and an R2 bucket named FILES to this deployment, then redeploy.</p>
+        <p className="mt-4 text-[13px] text-faint">Add a D1 database named DB to this deployment (and an R2 bucket named FILES for card images), then redeploy.</p>
       </div>
     </div>
   )

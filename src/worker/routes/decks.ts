@@ -1,8 +1,11 @@
 import { Hono } from 'hono'
 
 import { privateJson } from '../auth'
+import { readJsonObject } from '../body'
 import { CARD_SELECT, DECK_SELECT, hueFor, id, mapCard, mapDeck, mapSession, now } from '../db'
 import type { AppContext } from '../env'
+import { IMAGE_TYPES, sniffImageType } from '../images'
+import { MAX_BULK_CARDS } from '../../shared/parseCards'
 import type { SessionResult, StudyMode } from '../../shared/types'
 
 export const decks = new Hono<AppContext>()
@@ -18,7 +21,8 @@ decks.get('/', async (c) => {
 decks.post('/', async (c) => {
   const db = c.get('db')
   const owner = c.get('user').sub
-  const input = await c.req.json<{ title?: string; description?: string; cards?: { term: string; definition: string }[] }>()
+  const input = await readJsonObject<{ title?: string; description?: string; cards?: { term: string; definition: string }[] }>(c)
+  if (!input) return c.json({ error: 'Invalid JSON body.' }, 400)
   const title = input.title?.trim().slice(0, 80)
   if (!title) return c.json({ error: 'Give the deck a title.' }, 400)
   const deckId = id()
@@ -59,7 +63,8 @@ decks.patch('/:id', async (c) => {
   const db = c.get('db')
   const owner = c.get('user').sub
   const deckId = c.req.param('id')
-  const input = await c.req.json<{ title?: string; description?: string | null }>()
+  const input = await readJsonObject<{ title?: string; description?: string | null }>(c)
+  if (!input) return c.json({ error: 'Invalid JSON body.' }, 400)
   const existing = await db.prepare(`SELECT * FROM decks WHERE owner_sub = ? AND id = ?`).bind(owner, deckId).first<Record<string, unknown>>()
   if (!existing) return c.json({ error: 'Not found.' }, 404)
   const title = (input.title ?? (existing.title as string)).trim().slice(0, 80)
@@ -87,11 +92,17 @@ decks.delete('/:id', async (c) => {
 
 // Cards
 
-function cleanCards(input: { term?: string; definition?: string }[] | undefined) {
-  return (input ?? [])
-    .map((card) => ({ term: card.term?.trim().slice(0, 600) ?? '', definition: card.definition?.trim().slice(0, 2000) ?? '' }))
+function cleanCards(input: unknown) {
+  if (!Array.isArray(input)) return []
+  return input
+    .map((raw) => {
+      const card = (typeof raw === 'object' && raw !== null ? raw : {}) as { term?: unknown; definition?: unknown }
+      const term = typeof card.term === 'string' ? card.term.trim().slice(0, 600) : ''
+      const definition = typeof card.definition === 'string' ? card.definition.trim().slice(0, 2000) : ''
+      return { term, definition }
+    })
     .filter((card) => card.term && card.definition)
-    .slice(0, 500)
+    .slice(0, MAX_BULK_CARDS)
 }
 
 decks.post('/:id/cards', async (c) => {
@@ -100,7 +111,8 @@ decks.post('/:id/cards', async (c) => {
   const deckId = c.req.param('id')
   const deck = await db.prepare(`SELECT id FROM decks WHERE owner_sub = ? AND id = ?`).bind(owner, deckId).first()
   if (!deck) return c.json({ error: 'Not found.' }, 404)
-  const input = await c.req.json<{ cards?: { term: string; definition: string }[] }>()
+  const input = await readJsonObject<{ cards?: { term: string; definition: string }[] }>(c)
+  if (!input) return c.json({ error: 'Invalid JSON body.' }, 400)
   const cards = cleanCards(input.cards)
   if (cards.length === 0) return c.json({ error: 'Each card needs a term and a definition.' }, 400)
   const top = await db.prepare(`SELECT COALESCE(MAX(position), -1) AS p FROM cards WHERE owner_sub = ? AND deck_id = ?`).bind(owner, deckId).first<{ p: number }>()
@@ -118,7 +130,8 @@ decks.post('/:id/cards', async (c) => {
 decks.patch('/:id/cards/:cardId', async (c) => {
   const db = c.get('db')
   const owner = c.get('user').sub
-  const input = await c.req.json<{ term?: string; definition?: string }>()
+  const input = await readJsonObject<{ term?: string; definition?: string }>(c)
+  if (!input) return c.json({ error: 'Invalid JSON body.' }, 400)
   const [card] = cleanCards([{ term: input.term, definition: input.definition }])
   if (!card) return c.json({ error: 'Each card needs a term and a definition.' }, 400)
   const result = await db
@@ -146,7 +159,7 @@ decks.delete('/:id/cards/:cardId', async (c) => {
 
 // Card images (R2). One image per card, replaced on upload.
 
-const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif'])
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024
 
 decks.put('/:id/cards/:cardId/image', async (c) => {
   const bucket = c.env.FILES
@@ -156,12 +169,21 @@ decks.put('/:id/cards/:cardId/image', async (c) => {
   const cardId = c.req.param('cardId')
   const existing = await db.prepare(`SELECT image_key FROM cards WHERE owner_sub = ? AND id = ?`).bind(owner, cardId).first<{ image_key: string | null }>()
   if (!existing) return c.json({ error: 'Not found.' }, 404)
-  const form = await c.req.formData()
+  // Reject obviously oversized uploads before reading the whole multipart body.
+  if (Number(c.req.header('content-length') ?? 0) > MAX_IMAGE_BYTES + 64 * 1024) return c.json({ error: 'Images are limited to 4 MB.' }, 413)
+  let form: FormData
+  try {
+    form = await c.req.formData()
+  } catch {
+    return c.json({ error: 'Send a multipart form with an image file.' }, 400)
+  }
   const file = form.get('file')
   if (!(file instanceof File) || !IMAGE_TYPES.has(file.type)) return c.json({ error: 'Choose a PNG, JPEG, WebP or GIF image.' }, 400)
-  if (file.size > 4 * 1024 * 1024) return c.json({ error: 'Images are limited to 4 MB.' }, 400)
+  if (file.size > MAX_IMAGE_BYTES) return c.json({ error: 'Images are limited to 4 MB.' }, 400)
+  const detected = sniffImageType(new Uint8Array(await file.slice(0, 12).arrayBuffer()))
+  if (!detected || detected !== file.type) return c.json({ error: 'That file is not a valid PNG, JPEG, WebP or GIF image.' }, 400)
   const key = `${owner}/cards/${cardId}/${crypto.randomUUID()}`
-  await bucket.put(key, file.stream(), { httpMetadata: { contentType: file.type } })
+  await bucket.put(key, file.stream(), { httpMetadata: { contentType: detected } })
   await db.prepare(`UPDATE cards SET image_key = ? WHERE owner_sub = ? AND id = ?`).bind(key, owner, cardId).run()
   if (existing.image_key) await bucket.delete(existing.image_key)
   return privateJson(c, { ok: true })
@@ -202,19 +224,26 @@ decks.post('/:id/sessions', async (c) => {
   const db = c.get('db')
   const owner = c.get('user').sub
   const deckId = c.req.param('id')
-  const input = await c.req.json<{ mode?: StudyMode; results?: SessionResult[]; durationMs?: number }>()
+  const input = await readJsonObject<{ mode?: StudyMode; results?: SessionResult[]; durationMs?: number }>(c)
+  if (!input) return c.json({ error: 'Invalid JSON body.' }, 400)
   if (!input.mode || !MODES.has(input.mode)) return c.json({ error: 'Unknown study mode.' }, 400)
-  const results = (input.results ?? []).filter((r) => typeof r.cardId === 'string' && typeof r.correct === 'boolean').slice(0, 500)
+  const results = (Array.isArray(input.results) ? input.results : []).filter((r) => typeof r?.cardId === 'string' && typeof r?.correct === 'boolean').slice(0, 2000)
   if (results.length === 0) return c.json({ error: 'Nothing to record.' }, 400)
   const deck = await db.prepare(`SELECT id FROM decks WHERE owner_sub = ? AND id = ?`).bind(owner, deckId).first()
   if (!deck) return c.json({ error: 'Not found.' }, 404)
 
+  // D1 allows at most 100 bound parameters per query, so look up owned cards in chunks.
   const ids = [...new Set(results.map((r) => r.cardId))]
-  const owned = await db
-    .prepare(`SELECT c.id, p.correct, p.incorrect, p.streak, p.mastery FROM cards c LEFT JOIN card_progress p ON p.card_id = c.id WHERE c.owner_sub = ? AND c.deck_id = ? AND c.id IN (${ids.map(() => '?').join(',')})`)
-    .bind(owner, deckId, ...ids)
-    .all<{ id: string; correct: number | null; incorrect: number | null; streak: number | null; mastery: number | null }>()
-  const byId = new Map(owned.results.map((r) => [r.id, r]))
+  type ProgressRow = { id: string; correct: number | null; incorrect: number | null; streak: number | null; mastery: number | null }
+  const byId = new Map<string, ProgressRow>()
+  for (let i = 0; i < ids.length; i += 90) {
+    const chunk = ids.slice(i, i + 90)
+    const rows = await db
+      .prepare(`SELECT c.id, p.correct, p.incorrect, p.streak, p.mastery FROM cards c LEFT JOIN card_progress p ON p.card_id = c.id WHERE c.owner_sub = ? AND c.deck_id = ? AND c.id IN (${chunk.map(() => '?').join(',')})`)
+      .bind(owner, deckId, ...chunk)
+      .all<ProgressRow>()
+    for (const row of rows.results) byId.set(row.id, row)
+  }
 
   const t = now()
   const statements: D1PreparedStatement[] = []

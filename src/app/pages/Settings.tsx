@@ -1,13 +1,13 @@
 import { useState } from 'react'
 
-import { Badge, Button, ConfirmDialog, useToast } from '../components/ui'
+import { Badge, Button, ConfirmDialog, Spinner, useToast } from '../components/ui'
 import { api, useApiMutation, useMe } from '../lib/api'
 
 export function Settings() {
   const { data: me } = useMe()
   const toast = useToast()
   const [confirm, setConfirm] = useState<'reset' | 'clear' | null>(null)
-  const keys = ['me', 'decks', 'deck', 'stats']
+  const keys = ['me', 'decks', 'deck', 'stats', 'review', 'mistakes']
   const reset = useApiMutation(() => api('/account/reset', { method: 'POST' }), keys, {
     onSuccess: () => {
       setConfirm(null)
@@ -20,7 +20,13 @@ export function Settings() {
       toast('Library cleared')
     },
   })
-  if (!me) return null
+  if (!me) {
+    return (
+      <div className="grid min-h-[40vh] place-items-center">
+        <Spinner />
+      </div>
+    )
+  }
 
   return (
     <div className="mx-auto max-w-[640px]">
@@ -60,7 +66,7 @@ export function Settings() {
           <div className="flex items-center gap-3 p-4">
             <span className="min-w-0 flex-1">
               <span className="block text-[13.5px] font-medium">Clear library</span>
-              <span className="block text-[12.5px] text-muted">Deletes every deck, card and session. This cannot be undone.</span>
+              <span className="block text-[12.5px] text-muted">Deletes every deck, card, image and session. This cannot be undone.</span>
             </span>
             <Button variant="danger" onClick={() => setConfirm('clear')}>
               Clear

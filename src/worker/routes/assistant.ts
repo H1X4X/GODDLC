@@ -2,16 +2,24 @@ import { Hono } from 'hono'
 
 import { askAssistant, assistantConfigured, buildSystemPrompt, selectCards, type ChatMessage } from '../assistant'
 import { privateJson } from '../auth'
+import { readJsonObject } from '../body'
 import type { AppContext } from '../env'
+import { checkRateLimit } from '../rateLimit'
 
 export const assistant = new Hono<AppContext>()
 
 // Study assistant for one deck: answers a question with the deck cards as context.
 assistant.post('/:id/assistant', async (c) => {
   const db = c.get('db')
+  const ip = (c.req.header('cf-connecting-ip') ?? c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'local').slice(0, 100)
+  const limit = await checkRateLimit(db, `assistant:${ip}`)
+  if (!limit.ok) {
+    c.header('Retry-After', String(limit.retryAfter))
+    return c.json({ error: 'rate_limited', message: `Too many questions in a row. Try again in ${limit.retryAfter} seconds.` }, 429)
+  }
   const owner = c.get('user').sub
   const deckId = c.req.param('id')
-  const input = await c.req.json<{ question?: string; history?: ChatMessage[] }>().catch(() => ({}) as { question?: string; history?: ChatMessage[] })
+  const input = (await readJsonObject<{ question?: string; history?: ChatMessage[] }>(c)) ?? {}
   const question = input.question?.trim().slice(0, 1000)
   if (!question) return c.json({ error: 'Ask a question first.' }, 400)
   if (!assistantConfigured(c.env)) {

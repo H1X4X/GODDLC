@@ -69,6 +69,12 @@ const SCHEMA = [
   )`,
   `CREATE UNIQUE INDEX IF NOT EXISTS mistakes_card ON mistakes(owner_sub, card_id)`,
   `CREATE INDEX IF NOT EXISTS mistakes_deck ON mistakes(owner_sub, deck_id, updated_at DESC)`,
+  // Per-IP counters for expensive endpoints such as the AI assistant.
+  `CREATE TABLE IF NOT EXISTS rate_limits (
+    key TEXT PRIMARY KEY,
+    window_start INTEGER NOT NULL,
+    count INTEGER NOT NULL
+  )`,
 ]
 
 const ready = new WeakMap<D1Database, Promise<void>>()
@@ -99,9 +105,10 @@ export const id = () => crypto.randomUUID()
 export const now = () => Date.now()
 
 /**
- * Earlier versions signed users in with Freebuff. When exactly one such
- * workspace exists, move it to the shared public owner so its decks, progress,
- * sessions and mistakes stay visible after sign-in was removed.
+ * Earlier versions signed users in with Freebuff. Move every legacy workspace
+ * to the shared public owner so its decks, progress, sessions and mistakes
+ * stay visible after sign-in was removed. Multiple legacy owners are merged
+ * because the app now has a single shared workspace.
  */
 export async function adoptLegacyWorkspace(db: D1Database, owner: string): Promise<boolean> {
   const rows = await db
@@ -109,13 +116,15 @@ export async function adoptLegacyWorkspace(db: D1Database, owner: string): Promi
     .bind(owner, owner)
     .all<{ owner_sub: string }>()
   const owners = [...new Set((rows.results ?? []).map((r) => r.owner_sub))]
-  if (owners.length !== 1) return false
-  const legacy = owners[0]
-  await db.batch(
-    ['users', 'decks', 'cards', 'card_progress', 'sessions', 'mistakes'].map((table) =>
-      db.prepare(`UPDATE ${table} SET owner_sub = ? WHERE owner_sub = ?`).bind(owner, legacy),
+  if (owners.length === 0) return false
+  // users.owner_sub is a primary key, so drop legacy user rows instead of
+  // updating them (the caller inserts the public row right after).
+  await db.batch([
+    db.prepare(`DELETE FROM users WHERE owner_sub != ?`).bind(owner),
+    ...['decks', 'cards', 'card_progress', 'sessions', 'mistakes'].map((table) =>
+      db.prepare(`UPDATE ${table} SET owner_sub = ? WHERE owner_sub != ?`).bind(owner, owner),
     ),
-  )
+  ])
   return true
 }
 

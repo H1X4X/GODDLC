@@ -2,13 +2,26 @@ import { motion } from 'motion/react'
 import { Flame } from 'lucide-react'
 import { Link } from 'react-router'
 
-import { Card, Skeleton } from '../components/ui'
+import { Button, Card, ErrorState, Skeleton } from '../components/ui'
 import { useStats } from '../lib/api'
 import { cx } from '../lib/cx'
 import { relativeTime } from '../lib/format'
 
 export function StatsPage() {
-  const { data, isLoading } = useStats()
+  const { data, isLoading, isError, error, refetch } = useStats()
+
+  if (isError) {
+    return (
+      <div>
+        <h1 className="text-[26px] font-bold tracking-[-0.02em]">Progress</h1>
+        <ErrorState
+          title="Could not load your progress"
+          description={error instanceof Error ? error.message : 'Check your connection and try again.'}
+          action={<Button onClick={() => void refetch()}>Try again</Button>}
+        />
+      </div>
+    )
+  }
 
   if (isLoading || !data) {
     return (

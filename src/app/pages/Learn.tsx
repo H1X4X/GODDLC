@@ -1,12 +1,14 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { Check, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 
+import { LoadError } from '../components/LoadError'
 import { MathText } from '../components/MathText'
 import { StudyFrame } from '../components/Shell'
+import { StudyNotice } from '../components/StudyNotice'
 import { Summary, shuffle } from '../components/Summary'
-import { Spinner } from '../components/ui'
+import { Button, Spinner } from '../components/ui'
 import { useDeck } from '../lib/api'
 import { cx } from '../lib/cx'
 import type { Card, SessionResult } from '../../shared/types'
@@ -35,24 +37,27 @@ function buildRound(cards: Card[]): Question[] {
 export function Learn() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { data, isLoading } = useDeck(id)
+  const { data, isLoading, isError, error, refetch } = useDeck(id)
   const [round, setRound] = useState(0)
   const questions = useMemo(() => (data ? buildRound(data.cards) : []), [data, round])
   const [index, setIndex] = useState(0)
   const [picked, setPicked] = useState<number | null>(null)
   const [results, setResults] = useState<SessionResult[]>([])
   const [startedAt, setStartedAt] = useState(Date.now())
+  const locked = useRef(false)
 
   const question = questions[index]
-  const done = Boolean(data) && index >= questions.length
+  const done = Boolean(data) && questions.length > 0 && index >= questions.length
 
   function pick(option: number) {
-    if (picked !== null || !question) return
+    if (picked !== null || locked.current || !question) return
+    locked.current = true
     setPicked(option)
     const correct = option === question.answer
     setResults((r) => [...r, { cardId: question.card.id, correct }])
     window.setTimeout(
       () => {
+        locked.current = false
         setPicked(null)
         setIndex((i) => i + 1)
       },
@@ -61,6 +66,7 @@ export function Learn() {
   }
 
   function restart() {
+    locked.current = false
     setRound((r) => r + 1)
     setIndex(0)
     setPicked(null)
@@ -77,11 +83,27 @@ export function Learn() {
     return () => window.removeEventListener('keydown', onKey)
   })
 
+  if (isError) return <LoadError error={error} onRetry={() => void refetch()} title="Could not load this deck" />
   if (isLoading || !data) {
     return (
       <div className="grid min-h-screen place-items-center">
         <Spinner />
       </div>
+    )
+  }
+  if (data.cards.length < 4) {
+    return (
+      <StudyNotice
+        title={data.deck.title}
+        onExit={() => navigate(`/decks/${id}`)}
+        heading="Learn needs at least 4 cards"
+        description={
+          data.cards.length === 0
+            ? 'This deck has no cards yet. Add some cards, or use Flashcards or Write instead.'
+            : `This deck has ${data.cards.length} ${data.cards.length === 1 ? 'card' : 'cards'}. Add more for multiple-choice questions, or use Flashcards or Write.`
+        }
+        action={<Button onClick={() => navigate(`/decks/${id}`)}>Back to deck</Button>}
+      />
     )
   }
 

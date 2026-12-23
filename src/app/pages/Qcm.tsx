@@ -3,6 +3,7 @@ import { Check, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 
+import { LoadError } from '../components/LoadError'
 import { MathText } from '../components/MathText'
 import { StudyFrame } from '../components/Shell'
 import { Summary, shuffle } from '../components/Summary'
@@ -37,7 +38,7 @@ export function Qcm() {
   const { id } = useParams()
   const navigate = useNavigate()
   const invalidate = useInvalidate()
-  const { data, isLoading } = useDeck(id)
+  const { data, isLoading, isError, error, refetch } = useDeck(id)
   const [round, setRound] = useState(0)
   const questions = useMemo(() => (data ? buildRound(data.cards) : []), [data, round])
   const [index, setIndex] = useState(0)
@@ -45,18 +46,11 @@ export function Qcm() {
   const [results, setResults] = useState<Result[]>([])
   const [startedAt, setStartedAt] = useState(Date.now())
   const saved = useRef(false)
-  const timer = useRef<number | null>(null)
+  const locked = useRef(false)
 
   const question = questions[index]
   const done = Boolean(data) && questions.length > 0 && index >= questions.length
   const score = results.filter((r) => r.correct).length
-
-  useEffect(
-    () => () => {
-      if (timer.current) window.clearTimeout(timer.current)
-    },
-    [],
-  )
 
   useEffect(() => {
     if (!done || !data || saved.current) return
@@ -67,23 +61,23 @@ export function Qcm() {
   }, [done, data, results, invalidate])
 
   function next() {
-    if (timer.current) window.clearTimeout(timer.current)
+    locked.current = false
     setPicked(null)
     setIndex((i) => i + 1)
   }
 
   function pick(label: string) {
-    if (picked !== null || !question) return
+    if (picked !== null || locked.current || !question) return
     const option = question.qcm.options.find((o) => o.label === label)
     if (!option) return
+    locked.current = true
     setPicked(label)
     const correct = label === question.qcm.answer
     setResults((r) => [...r, correct ? { cardId: question.card.id, correct } : { cardId: question.card.id, correct, chosen: `${option.label}) ${option.text}` }])
-    timer.current = window.setTimeout(next, correct ? 1600 : 5000)
   }
 
   function restart() {
-    if (timer.current) window.clearTimeout(timer.current)
+    locked.current = false
     saved.current = false
     setRound((r) => r + 1)
     setIndex(0)
@@ -95,7 +89,10 @@ export function Qcm() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (picked !== null) {
-        if (e.key === 'Enter') next()
+        if (e.key === 'Enter') {
+          e.preventDefault()
+          next()
+        }
         return
       }
       if (!question) return
@@ -108,6 +105,7 @@ export function Qcm() {
     return () => window.removeEventListener('keydown', onKey)
   })
 
+  if (isError) return <LoadError error={error} onRetry={() => void refetch()} title="Could not load this deck" />
   if (isLoading || !data) {
     return (
       <div className="grid min-h-screen place-items-center">

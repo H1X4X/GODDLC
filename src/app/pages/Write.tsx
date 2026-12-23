@@ -3,8 +3,10 @@ import { Check, Eye, PenLine, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 
+import { LoadError } from '../components/LoadError'
 import { MathText } from '../components/MathText'
 import { StudyFrame } from '../components/Shell'
+import { StudyNotice } from '../components/StudyNotice'
 import { Summary, shuffle } from '../components/Summary'
 import { Button, Spinner, Textarea } from '../components/ui'
 import { useDeck } from '../lib/api'
@@ -32,7 +34,7 @@ type CheckState = { typed: string; verdict: MatchVerdict; similarity: number }
 export function Write() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { data, isLoading } = useDeck(id)
+  const { data, isLoading, isError, error, refetch } = useDeck(id)
   const [round, setRound] = useState(0)
   const order = useMemo(() => (data ? buildRound(data.cards) : []), [data, round])
   const [index, setIndex] = useState(0)
@@ -48,6 +50,7 @@ export function Write() {
   function checkAnswer(showAnswerOnly = false) {
     if (!card || check !== null) return
     const value = showAnswerOnly ? '' : typed.trim()
+    if (!showAnswerOnly && !value) return
     setCheck({ typed: value, ...compareAnswer(value, card.definition) })
     if (showAnswerOnly) setTyped('')
   }
@@ -72,6 +75,8 @@ export function Write() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (done || !card || check === null) return
+      // The textarea handles its own Enter to check the answer.
+      if (e.target instanceof HTMLElement && e.target.closest('textarea, input')) return
       if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault()
         mark(check.verdict !== 'miss')
@@ -81,11 +86,23 @@ export function Write() {
     return () => window.removeEventListener('keydown', onKey)
   })
 
+  if (isError) return <LoadError error={error} onRetry={() => void refetch()} title="Could not load this deck" />
   if (isLoading || !data) {
     return (
       <div className="grid min-h-screen place-items-center">
         <Spinner />
       </div>
+    )
+  }
+  if (order.length === 0) {
+    return (
+      <StudyNotice
+        title={data.deck.title}
+        onExit={() => navigate(`/decks/${id}`)}
+        heading="No cards to write yet"
+        description="Add cards to this deck, then come back to practise writing the answers."
+        action={<Button onClick={() => navigate(`/decks/${id}`)}>Back to deck</Button>}
+      />
     )
   }
 
@@ -118,7 +135,22 @@ export function Write() {
                   }}
                   className="mt-4 flex flex-col gap-3"
                 >
-                  <Textarea key={card.id} autoFocus value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Write the answer in your own words…" aria-label="Your answer" className="min-h-[110px] text-[15px]" />
+                  <Textarea
+                    key={card.id}
+                    autoFocus
+                    value={typed}
+                    onChange={(e) => setTyped(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                        e.preventDefault()
+                        e.stopPropagation()
+                        checkAnswer()
+                      }
+                    }}
+                    placeholder="Write the answer in your own words…"
+                    aria-label="Your answer"
+                    className="min-h-[110px] text-[15px]"
+                  />
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Button variant="ghost" onClick={() => checkAnswer(true)}>
                       <Eye />

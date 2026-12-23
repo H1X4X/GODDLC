@@ -1,8 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { BookOpen, Check, CheckCircle2, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
+import { LoadError } from '../components/LoadError'
 import { MathText } from '../components/MathText'
 import { StudyFrame } from '../components/Shell'
 import { Summary } from '../components/Summary'
@@ -18,13 +19,14 @@ export function FixMistakes() {
   const { id } = useParams()
   const navigate = useNavigate()
   const invalidate = useInvalidate()
-  const { data, isLoading } = useDeck(id)
+  const { data, isLoading, isError, error, refetch } = useDeck(id)
   const mistakesQuery = useMistakes(id)
   const [round, setRound] = useState<Mistake[] | null>(null)
   const [index, setIndex] = useState(0)
   const [picked, setPicked] = useState<string | null>(null)
   const [results, setResults] = useState<SessionResult[]>([])
   const [startedAt, setStartedAt] = useState(Date.now())
+  const locked = useRef(false)
 
   useEffect(() => {
     if (mistakesQuery.data && round === null) setRound(mistakesQuery.data.items)
@@ -35,9 +37,10 @@ export function FixMistakes() {
   const done = round !== null && round.length > 0 && index >= round.length
 
   function pick(label: string) {
-    if (picked !== null || !item || !q) return
+    if (picked !== null || locked.current || !item || !q) return
     const option = q.options.find((o) => o.label === label)
     if (!option) return
+    locked.current = true
     setPicked(label)
     const correct = label === q.answer
     setResults((r) => [...r, { cardId: item.cardId, correct }])
@@ -48,11 +51,13 @@ export function FixMistakes() {
   }
 
   function next() {
+    locked.current = false
     setPicked(null)
     setIndex((i) => i + 1)
   }
 
   async function restart() {
+    locked.current = false
     setPicked(null)
     setIndex(0)
     setResults([])
@@ -64,7 +69,10 @@ export function FixMistakes() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (picked !== null) {
-        if (e.key === 'Enter') next()
+        if (e.key === 'Enter') {
+          e.preventDefault()
+          next()
+        }
         return
       }
       if (!q) return
@@ -77,6 +85,7 @@ export function FixMistakes() {
     return () => window.removeEventListener('keydown', onKey)
   })
 
+  if (isError) return <LoadError error={error} onRetry={() => void refetch()} title="Could not load this deck" />
   if (isLoading || !data || mistakesQuery.isLoading) {
     return (
       <div className="grid min-h-screen place-items-center">

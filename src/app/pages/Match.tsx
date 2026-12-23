@@ -2,10 +2,12 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 
+import { LoadError } from '../components/LoadError'
 import { MathText } from '../components/MathText'
 import { StudyFrame } from '../components/Shell'
+import { StudyNotice } from '../components/StudyNotice'
 import { Summary, shuffle } from '../components/Summary'
-import { Spinner } from '../components/ui'
+import { Button, Spinner } from '../components/ui'
 import { useDeck } from '../lib/api'
 import { cx } from '../lib/cx'
 import type { Card, SessionResult } from '../../shared/types'
@@ -27,7 +29,7 @@ function buildTiles(cards: Card[]): Tile[] {
 export function Match() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { data, isLoading } = useDeck(id)
+  const { data, isLoading, isError, error, refetch } = useDeck(id)
   const [round, setRound] = useState(0)
   const tiles = useMemo(() => (data ? buildTiles(data.cards) : []), [data, round])
   const [selected, setSelected] = useState<string | null>(null)
@@ -72,11 +74,27 @@ export function Match() {
     setElapsed(0)
   }
 
+  if (isError) return <LoadError error={error} onRetry={() => void refetch()} title="Could not load this deck" />
   if (isLoading || !data) {
     return (
       <div className="grid min-h-screen place-items-center">
         <Spinner />
       </div>
+    )
+  }
+  if (data.cards.length < 3) {
+    return (
+      <StudyNotice
+        title={data.deck.title}
+        onExit={() => navigate(`/decks/${id}`)}
+        heading="Match needs at least 3 cards"
+        description={
+          data.cards.length === 0
+            ? 'This deck has no cards yet. Add some cards, or use Flashcards or Write instead.'
+            : `This deck has ${data.cards.length} ${data.cards.length === 1 ? 'card' : 'cards'}. Add more to play Match, or use Flashcards or Write.`
+        }
+        action={<Button onClick={() => navigate(`/decks/${id}`)}>Back to deck</Button>}
+      />
     )
   }
 

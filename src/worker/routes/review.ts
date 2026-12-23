@@ -7,8 +7,8 @@ import type { ReviewData, ReviewCard } from '../../shared/types'
 
 export const review = new Hono<AppContext>()
 
-// Due cards across all decks of the signed-in user. A card is due when it has
-// no progress yet (new card) or its next due date is now or in the past.
+// Due cards across all decks of the shared workspace. A card is due when it
+// has no progress yet (new card) or its next due date is now or in the past.
 // Cards come grouped by deck so a daily review flows from one deck to the next.
 review.get('/', async (c) => {
   const db = c.get('db')
@@ -21,8 +21,7 @@ review.get('/', async (c) => {
          FROM cards c JOIN decks d ON d.id = c.deck_id AND d.owner_sub = c.owner_sub
          LEFT JOIN card_progress p ON p.card_id = c.id
          WHERE c.owner_sub = ? AND (p.next_due IS NULL OR p.next_due <= ?)
-         ORDER BY COALESCE(d.last_studied_at, d.updated_at) DESC, COALESCE(p.mastery, 0) ASC, c.position ASC
-         LIMIT 500`,
+         ORDER BY COALESCE(d.last_studied_at, d.updated_at) DESC, COALESCE(p.mastery, 0) ASC, c.position ASC`,
       )
       .bind(owner, t),
     db

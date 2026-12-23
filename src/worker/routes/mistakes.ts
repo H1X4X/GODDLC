@@ -3,6 +3,7 @@ import { Hono } from 'hono'
 import { parseQcm, type QcmQuestion } from '../../shared/qcm'
 import { QCM_SOURCES } from '../../shared/qcmSources'
 import { privateJson } from '../auth'
+import { readJsonObject } from '../body'
 import { id, now } from '../db'
 import type { AppContext } from '../env'
 import { findExplainSource, type ExplainCandidate, type ExplainHit } from '../mistakes'
@@ -47,7 +48,8 @@ mistakes.get('/:id/mistakes', async (c) => {
         .prepare(
           `SELECT c.id AS card_id, c.term, c.definition, d.id AS deck_id, d.title AS deck_title
            FROM cards c JOIN decks d ON d.id = c.deck_id AND d.owner_sub = c.owner_sub
-           WHERE c.owner_sub = ? AND c.deck_id != ? AND c.term NOT LIKE 'QCM %' AND d.title NOT LIKE 'QCM %'`,
+           WHERE c.owner_sub = ? AND c.deck_id != ? AND c.term NOT LIKE 'QCM %' AND d.title NOT LIKE 'QCM %'
+           ORDER BY c.created_at DESC LIMIT 2000`,
         )
         .bind(owner, deckId)
         .all<{ card_id: string; term: string; definition: string; deck_id: string; deck_title: string }>()
@@ -78,9 +80,8 @@ mistakes.post('/:id/mistakes', async (c) => {
   const db = c.get('db')
   const owner = c.get('user').sub
   const deckId = c.req.param('id')
-  const input = await c.req
-    .json<{ results?: { cardId?: string; correct?: boolean; chosen?: string }[] }>()
-    .catch(() => ({}) as { results?: { cardId?: string; correct?: boolean; chosen?: string }[] })
+  const input = await readJsonObject<{ results?: { cardId?: string; correct?: boolean; chosen?: string }[] }>(c)
+  if (!input) return c.json({ error: 'Invalid JSON body.' }, 400)
   const deck = await db.prepare(`SELECT id FROM decks WHERE owner_sub = ? AND id = ?`).bind(owner, deckId).first()
   if (!deck) return c.json({ error: 'Not found.' }, 404)
   const results = (Array.isArray(input.results) ? input.results : [])

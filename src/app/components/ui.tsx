@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { ChevronDown, Loader2, X } from 'lucide-react'
+import { AlertCircle, Loader2, X } from 'lucide-react'
 import {
+  cloneElement,
   createContext,
   useCallback,
   useContext,
@@ -9,11 +10,11 @@ import {
   useRef,
   useState,
   type ComponentPropsWithoutRef,
+  type ReactElement,
   type ReactNode,
 } from 'react'
 
 import { cx } from '../lib/cx'
-import { initials } from '../lib/format'
 
 // Buttons, inputs and selects share one height per size so controls that sit
 // beside each other line up: md = 36px, sm = 32px.
@@ -62,32 +63,6 @@ export function Textarea({ className, ...rest }: ComponentPropsWithoutRef<'texta
   return <textarea className={cx(inputClass, 'h-auto min-h-[88px] resize-y py-2 leading-relaxed', className)} {...rest} />
 }
 
-export function Select({ className, children, ...rest }: ComponentPropsWithoutRef<'select'>) {
-  return (
-    <span className={cx('relative block', className)}>
-      <select className={cx(inputClass, 'appearance-none pr-9')} {...rest}>
-        {children}
-      </select>
-      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
-    </span>
-  )
-}
-
-export function Checkbox({ className, ...rest }: ComponentPropsWithoutRef<'input'>) {
-  return (
-    <span className={cx('relative inline-grid size-4.5 shrink-0 place-items-center', className)}>
-      <input
-        type="checkbox"
-        className="peer absolute inset-0 size-full cursor-pointer appearance-none rounded-[6px] border border-line-strong bg-surface transition-colors checked:border-fg checked:bg-fg disabled:cursor-default"
-        {...rest}
-      />
-      <svg viewBox="0 0 16 16" className="pointer-events-none relative size-3 opacity-0 transition-opacity peer-checked:opacity-100" fill="none" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-        <path d="M3.5 8.5l2.8 2.8L12.5 5" />
-      </svg>
-    </span>
-  )
-}
-
 export function Field({ label, children, hint, className }: { label: string; children: ReactNode; hint?: string; className?: string }) {
   const id = useId()
   return (
@@ -119,73 +94,6 @@ export function Badge({ tone = 'neutral', className, children, dot }: { tone?: T
   )
 }
 
-export function Avatar({
-  name,
-  hue,
-  src,
-  size = 32,
-  className,
-}: {
-  name: string
-  hue: number
-  src?: string | null
-  size?: number
-  className?: string
-}) {
-  const [broken, setBroken] = useState(false)
-  useEffect(() => setBroken(false), [src])
-  const style = { width: size, height: size, fontSize: Math.max(10, Math.round(size * 0.36)) }
-  if (src && !broken) {
-    return <img src={src} alt="" onError={() => setBroken(true)} className={cx('round shrink-0 rounded-full object-cover', className)} style={style} />
-  }
-  return (
-    <span
-      className={cx('round grid shrink-0 place-items-center rounded-full font-semibold text-white', className)}
-      style={{ ...style, background: `linear-gradient(135deg, hsl(${hue} 60% 62%), hsl(${hue + 35} 60% 48%))` }}
-      aria-hidden
-    >
-      {initials(name)}
-    </span>
-  )
-}
-
-export function CompanyMark({ name, hue, size = 32, className }: { name: string; hue: number; size?: number; className?: string }) {
-  return (
-    <span
-      className={cx('grid shrink-0 place-items-center rounded-tile font-semibold', className)}
-      style={{
-        width: size,
-        height: size,
-        fontSize: Math.max(10, Math.round(size * 0.4)),
-        background: `hsl(${hue} 55% 94%)`,
-        color: `hsl(${hue} 50% 38%)`,
-        borderRadius: Math.round(size * 0.32),
-      }}
-      aria-hidden
-    >
-      {name.trim()[0]?.toUpperCase() ?? '?'}
-    </span>
-  )
-}
-
-// Plain text that turns http(s) links into clickable anchors.
-export function LinkText({ text }: { text: string }) {
-  const parts = text.split(/(https?:\/\/\S+)/g)
-  return (
-    <>
-      {parts.map((part, i) =>
-        /^https?:\/\//.test(part) ? (
-          <a key={i} href={part} target="_blank" rel="noreferrer" className="text-accent underline underline-offset-2 hover:text-accent-deep" onClick={(e) => e.stopPropagation()}>
-            {part}
-          </a>
-        ) : (
-          part
-        ),
-      )}
-    </>
-  )
-}
-
 export function Spinner({ className }: { className?: string }) {
   return <Loader2 className={cx('size-5 animate-spin text-faint', className)} />
 }
@@ -205,6 +113,10 @@ export function EmptyState({ icon, title, description, action }: { icon?: ReactN
   )
 }
 
+export function ErrorState({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
+  return <EmptyState icon={<AlertCircle />} title={title} description={description} action={action} />
+}
+
 export function Card({ className, children, ...rest }: ComponentPropsWithoutRef<'section'>) {
   return (
     <section className={cx('rounded-card bg-surface shadow-card', className)} {...rest}>
@@ -213,14 +125,50 @@ export function Card({ className, children, ...rest }: ComponentPropsWithoutRef<
   )
 }
 
-// Dialog and Drawer share the overlay: Escape or backdrop closes, scroll is
-// locked while open, focus moves to the first field.
+// Dialog overlay: Escape or backdrop closes, scroll is locked while open,
+// focus moves to the first field and stays inside the dialog.
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+let scrollLocks = 0
+function lockScroll() {
+  if (scrollLocks++ === 0) document.body.style.overflow = 'hidden'
+}
+function unlockScroll() {
+  if (--scrollLocks === 0) document.body.style.overflow = ''
+}
 
 function useOverlay(open: boolean, onClose: () => void) {
   const ref = useRef<HTMLDivElement>(null)
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    lockScroll()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        closeRef.current()
+        return
+      }
+      if (e.key !== 'Tab') return
+      const root = ref.current
+      if (!root) return
+      const focusables = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.offsetParent !== null)
+      if (focusables.length === 0) {
+        e.preventDefault()
+        return
+      }
+      const first = focusables[0]
+      const last = focusables[focusables.length - 1]
+      if (!root.contains(document.activeElement)) {
+        e.preventDefault()
+        first.focus()
+      } else if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
     document.addEventListener('keydown', onKey)
     const previous = document.activeElement as HTMLElement | null
     const timer = window.setTimeout(() => {
@@ -230,9 +178,10 @@ function useOverlay(open: boolean, onClose: () => void) {
     return () => {
       document.removeEventListener('keydown', onKey)
       window.clearTimeout(timer)
+      unlockScroll()
       previous?.focus?.()
     }
-  }, [open, onClose])
+  }, [open])
   return ref
 }
 
@@ -296,60 +245,6 @@ export function Dialog({
   )
 }
 
-export function Drawer({
-  open,
-  onClose,
-  title,
-  children,
-  header,
-  width = 520,
-}: {
-  open: boolean
-  onClose: () => void
-  title: string
-  children: ReactNode
-  header?: ReactNode
-  width?: number
-}) {
-  const ref = useOverlay(open, onClose)
-  return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          key="overlay"
-          className="fixed inset-0 z-50 bg-fg/20"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
-          onMouseDown={(e) => e.target === e.currentTarget && onClose()}
-        >
-          <motion.aside
-            ref={ref}
-            role="dialog"
-            aria-modal
-            aria-label={title}
-            className="absolute inset-y-2 right-2 flex w-[calc(100%-16px)] flex-col overflow-hidden rounded-dialog bg-surface shadow-dialog"
-            style={{ maxWidth: width }}
-            initial={{ x: 40, opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            exit={{ x: 40, opacity: 0 }}
-            transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <header className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
-              <div className="min-w-0 flex-1">{header ?? <h2 className="truncate text-[15px] font-semibold">{title}</h2>}</div>
-              <Button data-close variant="ghost" size="icon-sm" aria-label="Close" onClick={onClose}>
-                <X />
-              </Button>
-            </header>
-            <div className="scrollbar-thin flex-1 overflow-y-auto">{children}</div>
-          </motion.aside>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  )
-}
-
 export function ConfirmDialog({
   open,
   onClose,
@@ -393,7 +288,7 @@ export function Menu({
   items,
   align = 'end',
 }: {
-  trigger: ReactNode
+  trigger: ReactElement<{ 'aria-haspopup'?: 'menu'; 'aria-expanded'?: boolean; onClick?: (e: React.MouseEvent) => void }>
   items: { label: string; onSelect: () => void; danger?: boolean; icon?: ReactNode }[]
   align?: 'start' | 'end'
 }) {
@@ -410,11 +305,17 @@ export function Menu({
       document.removeEventListener('keydown', onKey)
     }
   }, [open])
+  const triggerNode = cloneElement(trigger, {
+    'aria-haspopup': 'menu',
+    'aria-expanded': open,
+    onClick: (e: React.MouseEvent) => {
+      e.stopPropagation()
+      setOpen((v) => !v)
+    },
+  })
   return (
     <div ref={ref} className="relative inline-flex">
-      <span onClick={(e) => (e.stopPropagation(), setOpen((v) => !v))} className="inline-flex">
-        {trigger}
-      </span>
+      {triggerNode}
       <AnimatePresence>
         {open && (
           <motion.ul
@@ -486,17 +387,5 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         </AnimatePresence>
       </div>
     </ToastContext.Provider>
-  )
-}
-
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="text-[22px] font-semibold tracking-[-0.02em]">{title}</h1>
-        {subtitle && <p className="mt-0.5 text-[13.5px] text-muted">{subtitle}</p>}
-      </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
-    </div>
   )
 }
