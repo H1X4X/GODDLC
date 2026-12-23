@@ -88,7 +88,7 @@ decks.delete('/:id', async (c) => {
 
 function cleanCards(input: { term?: string; definition?: string }[] | undefined) {
   return (input ?? [])
-    .map((card) => ({ term: card.term?.trim().slice(0, 300) ?? '', definition: card.definition?.trim().slice(0, 600) ?? '' }))
+    .map((card) => ({ term: card.term?.trim().slice(0, 600) ?? '', definition: card.definition?.trim().slice(0, 2000) ?? '' }))
     .filter((card) => card.term && card.definition)
     .slice(0, 500)
 }

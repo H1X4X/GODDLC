@@ -1,4 +1,4 @@
-import { ArrowLeft, Brain, Check, Image as ImageIcon, Layers, MoreHorizontal, Pencil, Plus, Shuffle, Trash2, X } from 'lucide-react'
+import { ArrowLeft, Brain, Check, Image as ImageIcon, Layers, MoreHorizontal, Pencil, Plus, Search, Shuffle, Trash2, X } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
@@ -9,6 +9,10 @@ import { cx } from '../lib/cx'
 import { relativeTime } from '../lib/format'
 import { parseCards } from './Library'
 import type { Card } from '../../shared/types'
+
+function normalize(text: string) {
+  return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+}
 
 const modes = [
   { key: 'flashcards', label: 'Flashcards', detail: 'Flip through and sort what you know', icon: Layers },
@@ -26,9 +30,15 @@ export function Deck() {
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [editingCard, setEditingCard] = useState<Card | null>(null)
+  const [deletingCard, setDeletingCard] = useState<Card | null>(null)
+  const [query, setQuery] = useState('')
 
   const remove = useApiMutation(() => api(`/decks/${id}`, { method: 'DELETE' }), ['decks', 'stats', 'me'], { onSuccess: () => navigate('/') })
-  const removeCard = useApiMutation((cardId: string) => api(`/decks/${id}/cards/${cardId}`, { method: 'DELETE' }), ['deck', 'decks'])
+  const removeCard = useApiMutation(
+    (cardId: string) => api(`/decks/${id}/cards/${cardId}`, { method: 'DELETE' }),
+    ['deck', 'decks'],
+    { onSuccess: () => { toast('Card deleted'); setDeletingCard(null) } },
+  )
   const imageMutation = useApiMutation((input: { cardId: string; file: File }) => uploadCardImage(id!, input.cardId, input.file), ['deck'], { onSuccess: () => toast('Image added') })
   const removeImage = useApiMutation((cardId: string) => api(`/decks/${id}/cards/${cardId}/image`, { method: 'DELETE' }), ['deck'])
   const fileInput = useRef<HTMLInputElement>(null)
@@ -43,6 +53,8 @@ export function Deck() {
   }
   const { deck, cards, sessions } = data
   const weak = cards.filter((c) => c.progress.mastery < 40).length
+  const needle = normalize(query.trim())
+  const shown = needle ? cards.filter((c) => normalize(c.term).includes(needle) || normalize(c.definition).includes(needle)) : cards
 
   return (
     <div>
@@ -110,19 +122,29 @@ export function Deck() {
         })}
       </div>
 
-      <div className="mt-10 flex items-center justify-between">
-        <h2 className="text-[14px] font-semibold text-muted">Cards</h2>
-        {sessions[0] && (
-          <span className="text-[13px] text-faint">
-            Last session {sessions[0].accuracy}% in {sessions[0].mode}
-          </span>
-        )}
+      <div className="mt-10 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-[14px] font-semibold text-muted">
+          Cards{needle ? ` (${shown.length} of ${cards.length})` : ''}
+        </h2>
+        <div className="flex items-center gap-3">
+          {cards.length > 0 && (
+            <label className="relative block w-[220px]">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
+              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search cards" aria-label="Search cards" className="pl-9" />
+            </label>
+          )}
+          {sessions[0] && (
+            <span className="text-[13px] text-faint">
+              Last session {sessions[0].accuracy}% in {sessions[0].mode}
+            </span>
+          )}
+        </div>
       </div>
       <ul className="mt-3 flex flex-col gap-2">
-        {cards.map((card, i) => (
+        {shown.map((card) => (
           <li key={card.id} className="group grid grid-cols-[1fr_1fr_auto] items-center gap-4 rounded-card bg-surface px-5 py-3.5 shadow-card">
             <div className="flex items-start gap-4">
-              <span className="w-6 shrink-0 pt-0.5 text-[12px] tabular-nums text-faint">{i + 1}</span>
+              <span className="w-6 shrink-0 pt-0.5 text-[12px] tabular-nums text-faint">{cards.indexOf(card) + 1}</span>
               <div className="min-w-0">
                 <p className="text-[15px] font-medium leading-snug">{card.term}</p>
                 {card.hasImage && <img src={`/api/decks/${deck.id}/cards/${card.id}/image`} alt="" className="mt-2 h-20 w-28 rounded-[12px] object-cover" />}
@@ -152,7 +174,7 @@ export function Deck() {
                 <button type="button" aria-label="Edit card" onClick={() => setEditingCard(card)} className="grid size-8 place-items-center rounded-tile text-faint hover:bg-surface-2 hover:text-fg">
                   <Pencil className="size-4" />
                 </button>
-                <button type="button" aria-label="Delete card" onClick={() => removeCard.mutate(card.id)} className="grid size-8 place-items-center rounded-tile text-faint hover:bg-surface-2 hover:text-danger">
+                <button type="button" aria-label="Delete card" onClick={() => setDeletingCard(card)} className="grid size-8 place-items-center rounded-tile text-faint hover:bg-surface-2 hover:text-danger">
                   <Trash2 className="size-4" />
                 </button>
               </div>
@@ -169,6 +191,9 @@ export function Deck() {
             </Button>
           </li>
         )}
+        {cards.length > 0 && shown.length === 0 && (
+          <li className="rounded-card border-2 border-dashed border-line-strong py-10 text-center text-[14px] text-muted">No cards match your search.</li>
+        )}
       </ul>
       <input
         ref={fileInput}
@@ -182,6 +207,14 @@ export function Deck() {
         }}
       />
 
+      <ConfirmDialog
+        open={Boolean(deletingCard)}
+        onClose={() => setDeletingCard(null)}
+        onConfirm={() => deletingCard && removeCard.mutate(deletingCard.id)}
+        loading={removeCard.isPending}
+        title="Delete this card?"
+        description="The card and its progress are removed. You cannot undo this."
+      />
       <AddCardsDialog open={adding} onClose={() => setAdding(false)} deckId={deck.id} />
       <EditDeckDialog open={editing} onClose={() => setEditing(false)} deckId={deck.id} title={deck.title} description={deck.description ?? ''} />
       <EditCardDialog card={editingCard} deckId={deck.id} onClose={() => setEditingCard(null)} />
